@@ -1,6 +1,6 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Your AI Boardroom is in session</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%232563EB%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23F5C451%27/%3E%3C/svg%3E"><title>Your AI Boardroom is in session</title>
 <style>
 body{margin:0;background:#fff;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .ar-board{--ink:#0F172A;--ink2:#334155;--muted:#64748B;--faint:#94A3B8;--blue:#2563EB;--blue-d:#1D4ED8;--tint:#EEF3FF;--yellow:#F8D57E;--yellow-2:#F5C451;--navy:#0B1B3F;--gold-ink:#8A6500;color:var(--ink);max-width:1440px;margin:0 auto;padding:clamp(40px,6vw,90px) clamp(16px,3vw,48px)}
@@ -44,7 +44,7 @@ body{margin:0;background:#fff;font-family:Inter,system-ui,-apple-system,"Segoe U
 .seat.cond .vb{background:var(--yellow-2);color:#1F2937}.seat.said .vb{transform:scale(1)}
 .nm{padding:3px 9px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px #E2E8F0;font-size:11.5px;font-weight:700;color:var(--ink2);white-space:nowrap}
 .seat.chair .nm{color:#fff;box-shadow:none;background:var(--navy)}.nm .s{display:none}
-.bd-center{position:absolute;left:50%;top:50%;z-index:4;transform:translate(-50%,-50%);width:440px;text-align:center}
+.bd-center{position:absolute;left:50%;top:50%;z-index:4;transform:translate(-50%,-50%);width:var(--cw,440px);text-align:center}
 .bd-center[data-p=decide]{width:min(480px,calc(100% - 28px))}
 .bd-center.swap{animation:bdCenter .45s cubic-bezier(.2,.8,.2,1)}
 .ask{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px #DCE5F5,0 18px 40px -22px rgba(37,99,235,.55);text-align:left}
@@ -97,7 +97,7 @@ body{margin:0;background:#fff;font-family:Inter,system-ui,-apple-system,"Segoe U
 @keyframes bdLive{0%{box-shadow:0 0 0 0 rgba(37,99,235,.5)}to{box-shadow:0 0 0 6px rgba(37,99,235,0)}}
 @keyframes bdDash{to{stroke-dashoffset:-20}}
 @media(max-width:900px){.feed{display:none}}
-@media(max-width:640px){.bd-room{height:470px}.av{width:46px;height:46px}.av svg{width:19px;height:19px}.nm{font-size:10.5px;padding:2px 7px}.nm .l{display:none}.nm .s{display:inline}.bd-dim{display:none}.bd-center{width:calc(100% - 28px)}.hint,.status .q{display:none}.dec{padding:16px}.acts li{font-size:12px}}
+@media(max-width:600px){.bd-room{height:560px}.status .bar,.status .q{display:none}.status{padding:14px}.status .big{font-size:17px}.av{width:46px;height:46px}.av svg{width:19px;height:19px}.nm{font-size:10.5px;padding:2px 7px}.nm .l{display:none}.nm .s{display:inline}.bd-dim{display:none}.hint,.chips,.status .q{display:none}.dec{padding:16px}.acts li{font-size:12px}}
 .ask input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:14.5px;font-weight:600;line-height:1.35;color:var(--ink);padding:0}
 .ask input::placeholder{color:var(--faint);font-weight:500}
 .ask .send{cursor:pointer;border:0;padding:0}
@@ -114,6 +114,7 @@ body{margin:0;background:#fff;font-family:Inter,system-ui,-apple-system,"Segoe U
 .err button,.again{margin-top:12px;border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700;color:#fff;background:var(--blue);padding:9px 16px;border-radius:10px}
 .again{display:block;margin:12px auto 0;background:transparent;color:var(--blue);padding:4px 8px;text-decoration:underline}
 .ar-board .ask .send svg{pointer-events:none}
+@media(max-width:600px){.chips{display:none}}
 </style></head>
 <body>
 <section class="ar-board" id="ai-boardroom">
@@ -171,10 +172,23 @@ const room=$('room'),center=$('center'),seatsEl=$('seats'),spokes=$('spokes'),la
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 A.forEach(a=>{const d=document.createElement('div');d.className='seat'+(a.chair?' chair':'');
- d.style.left=(a.x/1016*100)+'%';d.style.top=(a.y/560*100)+'%';
  d.innerHTML=`<span class="av">${ic[a.i]}<span class="ring"></span><span class="vb"></span></span><span class="nm"><span class="l">${a.n}</span><span class="s">${a.s}</span></span>`;
  seatsEl.appendChild(d);a.el=d;
- if(!a.chair){const l=document.createElementNS('http://www.w3.org/2000/svg','line');l.setAttribute('class','spoke');l.setAttribute('x1',508);l.setAttribute('y1',280);l.setAttribute('x2',a.x);l.setAttribute('y2',a.y);spokes.appendChild(l);a.sp=l;}});
+ if(!a.chair){const l=document.createElementNS('http://www.w3.org/2000/svg','line');l.setAttribute('class','spoke');spokes.appendChild(l);a.sp=l;}});
+
+const DESK=[0,45,90,135,180,225,270,315], MOB=[0,35,62,118,180,242,298,325];
+function layout(){
+ const W=room.clientWidth,H=room.clientHeight,mob=W<600,cx=W/2,cy=H/2;
+ const rx=mob?W/2-36:W*0.31, ry=mob?H/2-56:H*0.37, ang=mob?MOB:DESK;
+ const svg=room.querySelector('.bd-svg');svg.setAttribute('viewBox','0 0 '+W+' '+H);
+ const el=svg.querySelectorAll('ellipse');
+ [0,1,2,3].forEach(i=>{const e=el[i];e.setAttribute('cx',cx);e.setAttribute('cy',cy);e.setAttribute('rx',rx*(i==3?.9:1));e.setAttribute('ry',ry*(i==3?.86:1))});
+ A.forEach((a,k)=>{const t=ang[k]*Math.PI/180;a.x=cx+rx*Math.sin(t);a.y=cy-ry*Math.cos(t);
+  a.el.style.left=a.x+'px';a.el.style.top=a.y+'px';
+  if(a.sp){a.sp.setAttribute('x1',cx);a.sp.setAttribute('y1',cy);a.sp.setAttribute('x2',a.x);a.sp.setAttribute('y2',a.y)}});
+ center.style.setProperty('--cw',(mob?W-28:Math.min(440,2*(rx-50)))+'px');
+}
+layout();addEventListener('resize',layout);
 const SEND='<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 let busy=false,ready=true;
 function swap(node,p){center.dataset.p=p;center.replaceChildren(node);center.classList.remove('swap');void center.offsetWidth;center.classList.add('swap')}

@@ -7,7 +7,7 @@ from app import board, db, llm
 def fake(delays=None):
     async def complete(model, system, user, max_tokens):
         if "Super Agent" in system:
-            return '{"decision":"Hire 1 now.","rest":"Hire the second after review.","actions":[{"text":"Open role","owner":"HR"}]}'
+            return '{"decision":"Hire 1 now.","rest":"Hire the second after review.","basis":"b","actions":[{"text":"Open role","owner":"HR"}]}'
         await asyncio.sleep(0.05)
         who = "cfo" if "CFO" in system else "x"
         return '{"stance":"%s","say":"ok 5","reason":"r"}' % ("conditions" if who == "cfo" else "agree")

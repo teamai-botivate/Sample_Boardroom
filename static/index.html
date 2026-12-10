@@ -115,6 +115,16 @@ body{margin:0;background:#fff;font-family:Inter,system-ui,-apple-system,"Segoe U
 .again{display:block;margin:12px auto 0;background:transparent;color:var(--blue);padding:4px 8px;text-decoration:underline}
 .ar-board .ask .send svg{pointer-events:none}
 @media(max-width:600px){.chips{display:none}}
+.why{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;padding:10px;border:0;border-radius:12px;background:var(--tint);color:var(--blue-d);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:inset 0 0 0 1px #C9D8FB}
+.why:hover{background:#E2EBFF}.why+.go{margin-top:8px}
+.wv{max-height:var(--wvh,440px);overflow:auto;padding-right:2px}
+.wv h4{margin:14px 0 6px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}
+.wv .basis{font-size:13.5px;line-height:1.5;color:var(--ink2);background:#F6F8FC;border-radius:12px;padding:10px 12px}
+.wv .ag{padding:9px 0;border-top:1px solid #eef1f6}.wv .ag:first-of-type{border-top:0}
+.wv .ag .t{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--ink)}
+.wv .ag .p{padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:#E5EDFF;color:var(--blue-d)}
+.wv .ag .p.cond{background:#FDF0CC;color:#8A6500}.wv .ag .p.against{background:#FDE2E2;color:#B42318}
+.wv .ag .sy{margin-top:3px;font-size:13px;font-weight:600;color:var(--ink2)}.wv .ag .rs{margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--muted)}
 </style></head>
 <body>
 <section class="ar-board" id="ai-boardroom">
@@ -220,7 +230,7 @@ async function ask(Q){
  void launch.offsetWidth;launch.style.transition='transform .9s cubic-bezier(.4,0,.2,1)';launch.style.transform=`translate(${ex}px,${ey}px)`;
  const landed=sleep(900).then(()=>{launch.style.opacity=0;A[0].el.classList.add('think')});
  // status card
- let phase='send',n=0;const feed=[];
+ let phase='send',n=0;const feed=[];const all={};const clean=t=>String(t==null?'':t).replace(/\*\*/g,'').trim();
  const stat=()=>{const t={send:['Question sent to all 8 agents','Every agent is thinking in parallel…'],back:['Answers coming in',n+' of 7 agents answered'],decide:['Super Agent is deciding','Combining all 7 opinions into one decision…']}[phase];
   const f=html('<div class="status"><span class="k"></span><p class="big"></p><div class="bar"><i></i></div><p class="q"></p><ul class="feed"></ul></div>');
   const k=f.querySelector('.k');k.textContent=t[0];if(phase==='decide')k.classList.add('v');
@@ -238,17 +248,28 @@ async function ask(Q){
    const st=['agree','conditions','against'].includes(e.stance)?e.stance:'conditions';
    if(st==='conditions')a.el.classList.add('cond');if(st==='against')a.el.classList.add('against');
    a.el.querySelector('.vb').textContent=st==='agree'?'\u2713':st==='against'?'\u2715':'!';
-   a.sp.setAttribute('class','spoke in');feed.push({id:e.id,stance:st,say:String(e.say||'')});show()},
+   a.sp.setAttribute('class','spoke in');all[e.id]={stance:st,say:clean(e.say),reason:clean(e.reason)};feed.push({id:e.id,stance:st,say:clean(e.say)});show()},
   deciding(){phase='decide';show();A[0].el.classList.add('think')},
   decision(e){A[0].el.classList.remove('think');A[0].el.classList.add('said');A[0].el.querySelector('.vb').textContent='✓';
    A.slice(1).forEach(a=>{a.el.classList.add('dim');a.sp.setAttribute('class','spoke')});
    const g=+e.agree||0,y=+e.conditions||0,r=+e.against||0;
    const f=html(`<div class="dec"><p class="k"><i>${ic.crown}</i>Board decision · Super Agent</p><h3><span></span> <em style="font-style:normal"></em></h3><div class="vote"></div><div class="vlab"></div><ul class="acts"></ul><button class="go" type="button">Approve decision</button></div>`);
-   f.querySelector('h3 span').textContent=e.decision||'';f.querySelector('h3 em').textContent=e.rest||'';
+   f.querySelector('h3 span').textContent=clean(e.decision);f.querySelector('h3 em').textContent=clean(e.rest);
    const vote=f.querySelector('.vote');[['g',g],['y',y],['r',r]].forEach(([c,v])=>{if(v>0){const i=document.createElement('i');i.className=c;i.style.flex=v;vote.appendChild(i)}});
    const vl=f.querySelector('.vlab');[['g',g,' agree'],['y',y,' with conditions'],['n',r,' against']].forEach(([c,v,t])=>{const s=document.createElement('span');s.className=c==='n'&&r>0?'r':c;const b=document.createElement('b');b.textContent=v;s.append(b,t);vl.appendChild(s)});
-   const ul=f.querySelector('.acts');(Array.isArray(e.actions)?e.actions:[]).slice(0,3).forEach((x,i)=>{const li=document.createElement('li');li.innerHTML='<span class="o"></span><span></span><em></em>';li.children[0].textContent=i+1;li.children[1].textContent=x.text||'';li.children[2].textContent=x.owner||'';ul.appendChild(li)});
+   const ul=f.querySelector('.acts');(Array.isArray(e.actions)?e.actions:[]).slice(0,3).forEach((x,i)=>{const li=document.createElement('li');li.innerHTML='<span class="o"></span><span></span><em></em>';li.children[0].textContent=i+1;li.children[1].textContent=clean(x.text);li.children[2].textContent=clean(x.owner);ul.appendChild(li)});
+   const goBtn=f.querySelector('.go');const why=document.createElement('button');why.type='button';why.className='why';why.textContent='See how the board decided';goBtn.before(why);
    swap(f,'decide');
+   why.onclick=()=>{const v=html('<div class="dec"><p class="k"><i></i>How the board decided</p><div class="wv"><h4>Why the Super Agent decided this</h4><p class="basis"></p><h4>What each executive said</h4><div class="ags"></div></div><button class="why back" type="button">Back to decision</button></div>');
+    v.querySelector('.k i').innerHTML=ic.crown;
+    v.querySelector('.basis').textContent=clean(e.basis)||'The Super Agent weighed all seven views and attached the conditions as action items.';
+    const box=v.querySelector('.ags');
+    A.slice(1).forEach(a=>{const r=all[a.id];if(!r)return;const d=document.createElement('div');d.className='ag';
+     d.innerHTML='<div class="t"><span></span><span class="p"></span></div><p class="sy"></p><p class="rs"></p>';
+     d.querySelector('.t span').textContent=a.n;const p=d.querySelector('.p');p.textContent=r.stance==='agree'?'Agree':r.stance==='against'?'Against':'Conditions';
+     if(r.stance==='conditions')p.classList.add('cond');if(r.stance==='against')p.classList.add('against');
+     d.querySelector('.sy').textContent=r.say;d.querySelector('.rs').textContent=r.reason;box.appendChild(d)});
+    v.querySelector('.back').onclick=()=>swap(f,'decide');swap(v,'decide')};
    const go=center.querySelector('.go');let again=false;
    const showAgain=()=>{if(again||!center.querySelector('.dec'))return;again=true;const b=document.createElement('button');b.type='button';b.className='again';b.textContent='Ask another question';b.onclick=idle;center.querySelector('.dec').appendChild(b)};
    go.onclick=()=>{go.classList.add('press');setTimeout(()=>{go.classList.remove('press');go.classList.add('done');go.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Decision approved';go.onclick=null;$('live').classList.add('is-done');$('lt').textContent='Decision made';showAgain()},250)};

@@ -36,6 +36,10 @@ def _agent_prompt(aid: str) -> str:
             "'conditions' = you agree only if a condition is met (say the condition in 'say').")
 
 
+def _plain(v: Any) -> str:
+    return str(v or "").replace("**", "").replace("__", "").strip()
+
+
 def parse_json(text: str) -> dict[str, Any]:
     m = re.search(r"\{.*\}", text, re.S)
     if m:
@@ -52,8 +56,8 @@ def clean_agent(d: dict[str, Any], raw: str) -> dict[str, str]:
     stance = str(d.get("stance", "")).lower()
     if stance not in STANCES:
         stance = "conditions"
-    say = str(d.get("say") or raw[:120]).strip()[:140]
-    return {"stance": stance, "say": say, "reason": str(d.get("reason") or "")[:300]}
+    say = _plain(d.get("say") or raw[:120])[:140]
+    return {"stance": stance, "say": say, "reason": _plain(d.get("reason"))[:300]}
 
 
 async def ask_agent(aid: str, question: str, complete: Complete) -> dict[str, str]:
@@ -65,7 +69,8 @@ async def ask_agent(aid: str, question: str, complete: Complete) -> dict[str, st
 CHAIR = ("You are the Super Agent, chair of the AI Boardroom of " + db.COMPANY + ". Seven executives answered the user's question. "
          "Combine their views into ONE clear decision. Where they disagree, decide and attach their conditions as action items. "
          'Reply with JSON only: {"decision":"short bold part, max 6 words, ends with a period","rest":"the rest of the decision sentence, max 14 words",'
-         '"actions":[{"text":"max 9 words","owner":"role name e.g. Sales, CFO, COO"}]} with exactly 3 actions.')
+         '"basis":"2-3 short sentences: which executive views weighed most and why, how you handled the disagreements, which numbers drove the decision",'
+         '"actions":[{"text":"max 9 words","owner":"role name e.g. Sales, CFO, COO"}]} with exactly 3 actions. Plain text only, no markdown, no asterisks.')
 
 
 async def run_board(question: str, complete: Complete = llm.complete) -> AsyncIterator[dict[str, Any]]:
@@ -101,7 +106,7 @@ async def run_board(question: str, complete: Complete = llm.complete) -> AsyncIt
         yield {"type": "error", "message": str(e)}
         return
     d = parse_json(raw)
-    acts = [{"text": str(a.get("text", ""))[:90], "owner": str(a.get("owner", ""))[:20]} for a in (d.get("actions") or []) if isinstance(a, dict)][:3]
+    acts = [{"text": _plain(a.get("text"))[:90], "owner": _plain(a.get("owner"))[:20]} for a in (d.get("actions") or []) if isinstance(a, dict)][:3]
     count = {s: sum(1 for r in results.values() if r["stance"] == s) for s in STANCES}
-    yield {"type": "decision", "decision": str(d.get("decision") or "Decision reached.")[:80], "rest": str(d.get("rest") or "")[:140],
+    yield {"type": "decision", "decision": _plain(d.get("decision") or "Decision reached.")[:80], "rest": _plain(d.get("rest"))[:140], "basis": _plain(d.get("basis"))[:600],
            "agree": count["agree"], "conditions": count["conditions"], "against": count["against"], "actions": acts}

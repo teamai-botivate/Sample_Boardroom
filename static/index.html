@@ -45,7 +45,9 @@ body{margin:0;background:#fff;font-family:Inter,system-ui,-apple-system,"Segoe U
 .nm{padding:3px 9px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px #E2E8F0;font-size:11.5px;font-weight:700;color:var(--ink2);white-space:nowrap}
 .seat.chair .nm{color:#fff;box-shadow:none;background:var(--navy)}.nm .s{display:none}
 .bd-center{position:absolute;left:50%;top:50%;z-index:4;transform:translate(-50%,-50%);width:var(--cw,440px);text-align:center}
-.bd-center[data-p=decide]{width:min(480px,calc(100% - 28px))}
+.bd-center[data-p=decide]{width:min(560px,calc(100% - 28px))}
+.bd-center[data-p=why]{width:min(740px,calc(100% - 28px))}
+.bd-center[data-p=why] .wv{--wvh:350px}
 .bd-center.swap{animation:bdCenter .45s cubic-bezier(.2,.8,.2,1)}
 .ask{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px #DCE5F5,0 18px 40px -22px rgba(37,99,235,.55);text-align:left}
 .ask .me{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:50%;background:var(--yellow);font-size:10.5px;font-weight:800;color:#1F2937}
@@ -117,7 +119,7 @@ body{margin:0;background:#fff;font-family:Inter,system-ui,-apple-system,"Segoe U
 @media(max-width:600px){.chips{display:none}}
 .why{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;padding:10px;border:0;border-radius:12px;background:var(--tint);color:var(--blue-d);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:inset 0 0 0 1px #C9D8FB}
 .why:hover{background:#E2EBFF}.why+.go{margin-top:8px}
-.wv{max-height:var(--wvh,440px);overflow:auto;padding-right:2px}
+.wv{max-height:var(--wvh,350px);overflow:auto;padding-right:2px}
 .wv h4{margin:14px 0 6px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}
 .wv .basis{font-size:13.5px;line-height:1.5;color:var(--ink2);background:#F6F8FC;border-radius:12px;padding:10px 12px}
 .wv .ag{padding:9px 0;border-top:1px solid #eef1f6}.wv .ag:first-of-type{border-top:0}
@@ -253,7 +255,7 @@ async function ask(Q){
   decision(e){A[0].el.classList.remove('think');A[0].el.classList.add('said');A[0].el.querySelector('.vb').textContent='✓';
    A.slice(1).forEach(a=>{a.el.classList.add('dim');a.sp.setAttribute('class','spoke')});
    const g=+e.agree||0,y=+e.conditions||0,r=+e.against||0;
-   const f=html(`<div class="dec"><p class="k"><i>${ic.crown}</i>Board decision · Super Agent</p><h3><span></span> <em style="font-style:normal"></em></h3><div class="vote"></div><div class="vlab"></div><ul class="acts"></ul><button class="go" type="button">Approve decision</button></div>`);
+   const f=html(`<div class="dec"><p class="k"><i>${ic.crown}</i>Board decision · Super Agent</p><h3><span></span> <em style="font-style:normal"></em></h3><div class="vote"></div><div class="vlab"></div><ul class="acts"></ul><button class="go" type="button">Ask another question</button></div>`);
    f.querySelector('h3 span').textContent=clean(e.decision);f.querySelector('h3 em').textContent=clean(e.rest);
    const vote=f.querySelector('.vote');[['g',g],['y',y],['r',r]].forEach(([c,v])=>{if(v>0){const i=document.createElement('i');i.className=c;i.style.flex=v;vote.appendChild(i)}});
    const vl=f.querySelector('.vlab');[['g',g,' agree'],['y',y,' with conditions'],['n',r,' against']].forEach(([c,v,t])=>{const s=document.createElement('span');s.className=c==='n'&&r>0?'r':c;const b=document.createElement('b');b.textContent=v;s.append(b,t);vl.appendChild(s)});
@@ -269,11 +271,8 @@ async function ask(Q){
      d.querySelector('.t span').textContent=a.n;const p=d.querySelector('.p');p.textContent=r.stance==='agree'?'Agree':r.stance==='against'?'Against':'Conditions';
      if(r.stance==='conditions')p.classList.add('cond');if(r.stance==='against')p.classList.add('against');
      d.querySelector('.sy').textContent=r.say;d.querySelector('.rs').textContent=r.reason;box.appendChild(d)});
-    v.querySelector('.back').onclick=()=>swap(f,'decide');swap(v,'decide')};
-   const go=center.querySelector('.go');let again=false;
-   const showAgain=()=>{if(again||!center.querySelector('.dec'))return;again=true;const b=document.createElement('button');b.type='button';b.className='again';b.textContent='Ask another question';b.onclick=idle;center.querySelector('.dec').appendChild(b)};
-   go.onclick=()=>{go.classList.add('press');setTimeout(()=>{go.classList.remove('press');go.classList.add('done');go.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Decision approved';go.onclick=null;$('live').classList.add('is-done');$('lt').textContent='Decision made';showAgain()},250)};
-   setTimeout(showAgain,8000);busy=false},
+    v.querySelector('.back').onclick=()=>swap(f,'decide');swap(v,'why')};
+   center.querySelector('.go').onclick=idle;$('live').classList.add('is-done');$('lt').textContent='Decision made';busy=false},
   error(e){showError(e.message||'Something went wrong. Please try again.')}};
  // queue events until the rocket lands
  let chain=landed;

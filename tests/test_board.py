@@ -47,3 +47,11 @@ class BoardTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ParseTests(unittest.TestCase):
+    def test_truncated_json(self):
+        d = board.parse_json('{"stance":"conditions","say":"Agree only if overdue receivables are collected","reason":"Rs 47.5 lakh is overd')
+        r = board.clean_agent(d, "raw")
+        self.assertEqual(r["stance"], "conditions")
+        self.assertTrue(r["say"].startswith("Agree only"))

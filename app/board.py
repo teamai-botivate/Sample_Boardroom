@@ -49,7 +49,12 @@ def parse_json(text: str) -> dict[str, Any]:
                 return d
         except ValueError:
             pass
-    return {}
+    out: dict[str, Any] = {}
+    for k in ("stance", "say", "reason", "decision", "rest", "basis"):
+        mm = re.search(r'"' + k + r'"\s*:\s*"((?:[^"\\]|\\.)*)', text)
+        if mm:
+            out[k] = _plain(mm.group(1))
+    return out
 
 
 def clean_agent(d: dict[str, Any], raw: str) -> dict[str, str]:
@@ -62,7 +67,7 @@ def clean_agent(d: dict[str, Any], raw: str) -> dict[str, str]:
 
 async def ask_agent(aid: str, question: str, complete: Complete) -> dict[str, str]:
     data = db.snapshot(_CONN, db.ACCESS[aid])
-    raw = await complete(os.getenv("AGENT_MODEL", "claude-haiku-5-5"), _agent_prompt(aid), f"Question: {question}\n\nYour data:\n{data}", 300)
+    raw = await complete(os.getenv("AGENT_MODEL", "claude-haiku-5-5"), _agent_prompt(aid), f"Question: {question}\n\nYour data:\n{data}", 600)
     return clean_agent(parse_json(raw), raw)
 
 
@@ -101,7 +106,7 @@ async def run_board(question: str, complete: Complete = llm.complete) -> AsyncIt
     yield {"type": "deciding"}
     views = "\n".join(f"- {AGENTS[a]} [{r['stance']}]: {r['say']} ({r['reason']})" for a, r in results.items())
     try:
-        raw = await complete(os.getenv("CHAIR_MODEL", "claude-sonnet-5-5"), CHAIR, f"Question: {question}\n\nExecutive views:\n{views}", 500)
+        raw = await complete(os.getenv("CHAIR_MODEL", "claude-sonnet-5-5"), CHAIR, f"Question: {question}\n\nExecutive views:\n{views}", 900)
     except llm.LLMError as e:
         yield {"type": "error", "message": str(e)}
         return

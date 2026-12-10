@@ -79,6 +79,21 @@ CHAIR = ("You are the Super Agent, chair of the AI Boardroom of " + db.COMPANY +
 
 
 async def run_board(question: str, complete: Complete = llm.complete) -> AsyncIterator[dict[str, Any]]:
+    from . import report
+
+    try:
+        mode = await report.classify(question, complete)
+    except llm.LLMError as e:
+        yield {"type": "error", "message": str(e)}
+        return
+    yield {"type": "mode", "mode": mode}
+    if mode == "report":
+        try:
+            async for ev in report.build_report(question, complete):
+                yield ev
+        except llm.LLMError as e:
+            yield {"type": "error", "message": str(e)}
+        return
     yield {"type": "started", "agents": list(AGENTS)}
     results: dict[str, dict[str, str]] = {}
     queue: asyncio.Queue = asyncio.Queue()

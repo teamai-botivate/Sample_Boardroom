@@ -19,7 +19,7 @@ class BoardTests(unittest.TestCase):
         async def go():
             return [e async for e in board.run_board("q", fake())]
         ev = asyncio.run(go())
-        self.assertEqual(ev[0]["type"], "started")
+        self.assertEqual([e["type"] for e in ev[:2]], ["mode", "started"])
         self.assertEqual(sum(e["type"] == "agent" for e in ev), 7)
         self.assertEqual(ev[-2]["type"], "deciding")
         d = ev[-1]
@@ -55,3 +55,34 @@ class ParseTests(unittest.TestCase):
         r = board.clean_agent(d, "raw")
         self.assertEqual(r["stance"], "conditions")
         self.assertTrue(r["say"].startswith("Agree only"))
+
+
+class ReportTests(unittest.TestCase):
+    def _fake(self):
+        async def complete(model, system, user, max_tokens):
+            if "Classify" in system:
+                return "report"
+            if "prepare reports" in system:
+                return '{"title":"Employee list","queries":[{"heading":"All staff","sql":"SELECT name AS Employee, department AS Department, salary_lakh_pa AS Salary FROM staff ORDER BY department, name"}]}'
+            return "There are 24 employees."
+        return complete
+
+    def test_report_and_pdf(self):
+        from app import report
+
+        async def go():
+            return [e async for e in board.run_board("Give me the list of employees", self._fake())]
+        ev = asyncio.run(go())
+        self.assertEqual(ev[0], {"type": "mode", "mode": "report"})
+        rep = ev[-1]
+        self.assertEqual(rep["type"], "report")
+        self.assertEqual(len(rep["sections"][0]["rows"]), 24)
+        pdf = report.make_pdf(report.get(rep["id"]))
+        self.assertTrue(pdf.startswith(b"%PDF"))
+        self.assertGreater(len(pdf), 3000)
+
+    def test_sql_guard(self):
+        c = db.connect()
+        for bad in ("DROP TABLE staff", "select 1; delete from staff", "update staff set name='x'"):
+            with self.assertRaises(Exception):
+                db.run_select(c, bad)

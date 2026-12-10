@@ -6,10 +6,10 @@ from collections import defaultdict, deque
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import board, llm
+from . import board, llm, report
 
 app = FastAPI(title="AI Boardroom demo")
 STATIC = Path(__file__).resolve().parent.parent / "static"
@@ -51,6 +51,15 @@ async def ask(request: Request):
             yield f"data: {json.dumps(ev)}\n\n"
 
     return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.get("/api/report/{rid}.pdf")
+async def report_pdf(rid: str):
+    rep = report.get(rid)
+    if not rep:
+        return JSONResponse({"error": "report expired, please ask again"}, status_code=404)
+    name = "".join(c if c.isalnum() else "_" for c in rep["title"])[:50] or "report"
+    return Response(report.make_pdf(rep), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="AutoRocket_{name}.pdf"'})
 
 
 @app.get("/")

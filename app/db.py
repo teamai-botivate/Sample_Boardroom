@@ -41,6 +41,31 @@ SCHEMA = {
     "goals": ("goal TEXT, target TEXT, progress TEXT",
               [("Revenue growth FY", "30%", "26% so far, on track if sales stays strong"), ("Enter 2 new states", "by March", "1 done, needs new accounts"),
                ("Delivery on time", "95%", "87% in Dec, below target"), ("Cash buffer", "3 months of expenses", "met (Rs 83 lakh)")]),
+    "staff": ("emp_id TEXT, name TEXT, department TEXT, designation TEXT, join_date TEXT, city TEXT, status TEXT, salary_lakh_pa REAL",
+              [("E001", "Rajesh Nova", "Management", "Managing Director", "2012-04-01", "Surat", "Active", 24.0),
+               ("E002", "Meera Shah", "Accounts", "Head of Accounts", "2015-06-15", "Surat", "Active", 9.5),
+               ("E003", "Ravi Kumar", "Sales", "Sr Sales Executive", "2018-02-12", "Surat", "Active", 6.0),
+               ("E004", "Neha Patel", "Sales", "Sales Executive", "2020-07-01", "Ahmedabad", "Active", 4.8),
+               ("E005", "Amit Verma", "Sales", "Sales Executive", "2021-01-18", "Mumbai", "Active", 4.8),
+               ("E006", "Pooja Iyer", "Sales", "Sales Executive", "2021-09-06", "Surat", "On leave", 4.5),
+               ("E007", "Karan Mehta", "Sales", "Jr Sales Executive", "2023-03-20", "Surat", "Active", 3.6),
+               ("E008", "Sana Khan", "Sales", "Jr Sales Executive", "2024-01-08", "Mumbai", "Active", 3.6),
+               ("E009", "Deepak Joshi", "Operations", "Plant Manager", "2014-08-25", "Surat", "Active", 12.0),
+               ("E010", "Sunil Yadav", "Operations", "Production Supervisor", "2016-11-02", "Surat", "Active", 4.2),
+               ("E011", "Lata Desai", "Operations", "Production Supervisor", "2017-05-14", "Surat", "Active", 4.2),
+               ("E012", "Imran Sheikh", "Operations", "Dispatch Lead", "2019-10-07", "Surat", "Active", 3.8),
+               ("E013", "Kiran Rao", "Operations", "Maintenance Engineer", "2020-12-01", "Surat", "Active", 4.6),
+               ("E014", "Anita Singh", "HR & Admin", "HR Manager", "2016-03-09", "Surat", "Active", 7.0),
+               ("E015", "Vikas Gupta", "HR & Admin", "Admin Executive", "2022-04-18", "Surat", "Active", 3.2),
+               ("E016", "Harish Patel", "Purchase", "Purchase Head", "2013-09-30", "Surat", "Active", 8.5),
+               ("E017", "Nisha Jain", "Purchase", "Purchase Executive", "2021-06-21", "Surat", "Active", 3.9),
+               ("E018", "Rohit Bansal", "Accounts", "Senior Accountant", "2017-01-23", "Surat", "Active", 5.4),
+               ("E019", "Priya Nair", "Accounts", "Accountant", "2022-08-16", "Surat", "Active", 3.8),
+               ("E020", "Farhan Ali", "Design & QC", "Design Lead", "2018-07-04", "Mumbai", "Active", 7.2),
+               ("E021", "Swati Kulkarni", "Design & QC", "QC Manager", "2016-02-15", "Surat", "On leave", 6.5),
+               ("E022", "Manoj Tiwari", "Design & QC", "QC Inspector", "2023-05-29", "Surat", "Active", 3.3),
+               ("E023", "Tanvi Choksi", "Design & QC", "Fashion Designer", "2022-11-14", "Mumbai", "Active", 5.0),
+               ("E024", "Gaurav Sinha", "Management", "Operations Director", "2014-01-06", "Surat", "Active", 16.0)]),
 }
 
 # which tables each agent may see
@@ -53,6 +78,39 @@ ACCESS = {
     "accountant": ["expenses", "receivables", "cash", "budget"],
     "strategy": ["goals", "monthly_sales", "leads", "ops_metrics"],
 }
+
+
+DESCRIPTIONS = {
+    "staff": "directory of key employees (name, department, designation, join date, city, status Active/On leave, salary in lakh per year)",
+    "monthly_sales": "company sales per month (Jul-Dec)", "leads": "sales funnel per month", "sales_team": "sales reps targets vs achieved",
+    "cash": "cash flow per month", "budget": "department budgets", "receivables": "customer dues and ageing", "expenses": "expenses by category per month",
+    "employees": "department-wise headcount, attrition, open roles", "hiring_costs": "facts about hiring cost and time",
+    "ops_metrics": "production and delivery metrics per month", "vendors": "suppliers, spend and reliability", "goals": "company goals and progress",
+}
+
+
+def schema_text() -> str:
+    return "\n".join(f"- {t}({', '.join(c.split()[0] for c in cols.split(', '))}): {DESCRIPTIONS.get(t, '')}" for t, (cols, _) in SCHEMA.items())
+
+
+def run_select(conn: sqlite3.Connection, sql: str, limit: int = 300) -> tuple[list[str], list[list], int]:
+    """Run one read-only SELECT. Returns (columns, rows, total_rows). Anything else is refused."""
+    q = sql.strip().rstrip(";").strip()
+    if ";" in q or not q.lower().startswith(("select", "with")):
+        raise ValueError("only a single SELECT is allowed")
+
+    def auth(action, *_):
+        return sqlite3.SQLITE_OK if action in (sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE) else sqlite3.SQLITE_DENY
+
+    conn.set_authorizer(auth)
+    try:
+        cur = conn.execute(q)
+        cols = [d[0] for d in cur.description or []]
+        rows = [list(r) for r in cur.fetchmany(limit + 1)]
+    finally:
+        conn.set_authorizer(None)
+    total = len(rows)
+    return cols, rows[:limit], total
 
 
 def connect() -> sqlite3.Connection:

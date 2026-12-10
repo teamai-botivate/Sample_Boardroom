@@ -127,6 +127,21 @@ body{margin:0;background:#fff;font-family:Inter,system-ui,-apple-system,"Segoe U
 .wv .ag .p{padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:#E5EDFF;color:var(--blue-d)}
 .wv .ag .p.cond{background:#FDF0CC;color:#8A6500}.wv .ag .p.against{background:#FDE2E2;color:#B42318}
 .wv .ag .sy{margin-top:3px;font-size:13px;font-weight:600;color:var(--ink2)}.wv .ag .rs{margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+@keyframes bdInd{0%{margin-left:-35%}100%{margin-left:100%}}
+.status .bar.ind i{width:35%!important;animation:bdInd 1.6s ease-in-out infinite}
+.rp-h{display:flex;align-items:center;gap:7px}.rp-h h3{margin:0;font-size:clamp(17px,1.6vw,20px);line-height:1.3;font-weight:700;color:var(--ink)}
+.rp-sum{margin-top:10px;font-size:13.5px;line-height:1.5;color:var(--ink2);background:#F6F8FC;border-radius:12px;padding:10px 12px}
+.rp-tw{overflow:auto;border-radius:10px;box-shadow:0 0 0 1px #E2E8F0}
+.rp-t{width:100%;border-collapse:collapse;font-size:12.5px;color:var(--ink2)}
+.rp-t th{position:sticky;top:0;background:#EEF3FF;color:var(--blue-d);font-weight:800;text-align:left;padding:7px 10px;white-space:nowrap;font-size:11.5px}
+.rp-t td{padding:6px 10px;border-top:1px solid #eef1f6;white-space:nowrap}
+.rp-t tbody tr:nth-child(even) td{background:#F8FAFD}
+.rp-t .n{text-align:right;font-variant-numeric:tabular-nums}
+.rp-note{margin-top:6px;font-size:11.5px;color:var(--muted)}
+.rp-btns{display:flex;gap:8px;margin-top:12px}.rp-btns>*{flex:1;margin-top:0!important;text-decoration:none}
+.rp-btns .go{width:auto}.rp-btns .why{width:auto}
+.bd-center[data-p=why] .wv.rp{--wvh:340px}
+@media(max-width:600px){.rp-t{font-size:11.5px}.rp-btns{flex-direction:column}}
 </style></head>
 <body>
 <section class="ar-board" id="ai-boardroom">
@@ -178,7 +193,7 @@ const A=[
  {id:'accountant',n:'AI Accountant',s:'Accounts',i:'acc',x:193,y:280},
  {id:'strategy',n:'Strategy Advisor',s:'Strategy',i:'str',x:285.3,y:133.5}];
 const BYID={};A.forEach(a=>BYID[a.id]=a);
-const CHIPS=['Should we hire 2 more sales executives this quarter?','Can we afford to open a second warehouse?','Should we raise prices by 5%?'];
+const CHIPS=['Should we hire 2 more sales executives this quarter?','Can we afford to open a second warehouse?','Give me the list of all employees'];
 const $=id=>document.getElementById(id);
 const room=$('room'),center=$('center'),seatsEl=$('seats'),spokes=$('spokes'),launch=$('launch');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -209,7 +224,7 @@ function idle(){
  busy=false;
  A.forEach(a=>{a.el.className='seat on'+(a.chair?' chair':'');if(a.sp)a.sp.setAttribute('class','spoke')});
  launch.style.opacity=0;$('live').classList.remove('is-done');$('lt').textContent='In session';
- const f=html(`<div class="ask"><span class="me">You</span><input id="q" maxlength="300" placeholder="Ask your board…" autocomplete="off"><button class="send" id="send" aria-label="Ask">${SEND}</button></div><p class="hint">Ask your AI board anything</p><div class="chips" id="chips"></div>${ready?'':'<p class="warn">Demo is not configured (missing API key)</p>'}`);
+ const f=html(`<div class="ask"><span class="me">You</span><input id="q" maxlength="300" placeholder="Ask your board… or request a list / report" autocomplete="off"><button class="send" id="send" aria-label="Ask">${SEND}</button></div><p class="hint">Ask your AI board anything</p><div class="chips" id="chips"></div>${ready?'':'<p class="warn">Demo is not configured (missing API key)</p>'}`);
  swap(f,'ask');
  const q=$('q'),send=$('send');
  CHIPS.forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.onclick=()=>{q.value=c;sync();q.focus()};$('chips').appendChild(b)});
@@ -243,7 +258,28 @@ async function ask(Q){
    li.innerHTML='<i></i><b></b><span></span>';li.children[1].textContent=BYID[x.id]?BYID[x.id].s:x.id;li.children[2].textContent=x.say||'';ul.appendChild(li)});
   return f};
  const show=()=>{center.dataset.p='think';center.replaceChildren(stat())};
+ let rmode=false,rtext='Super Agent is preparing your report…';
+ const rstat=()=>{const f=html('<div class="status"><span class="k"></span><p class="big"></p><div class="bar ind"><i></i></div><p class="q"></p></div>');f.querySelector('.k').textContent='Report requested';f.querySelector('.big').textContent=rtext;f.querySelector('.q').textContent=Q;center.dataset.p='think';center.replaceChildren(f)};
+ const NUM=/^[-+]?\s*(rs\.?|₹)?\s*[\d,]+(\.\d+)?\s*%?$/i;
+ const showReport=e=>{
+  const v=html('<div class="dec"><div class="rp-h"><span class="k" style="display:contents"><i style="display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:#2563EB;color:#fff"></i></span><h3></h3></div><div class="wv rp"><p class="rp-sum"></p><div class="secs"></div></div><div class="rp-btns"></div></div>');
+  v.querySelector('.rp-h i').innerHTML=ic.crown;v.querySelector('.rp-h i svg').style.cssText='width:14px;height:14px';
+  v.querySelector('h3').textContent=clean(e.title)||'Report';
+  const sum=v.querySelector('.rp-sum');if(e.summary)sum.textContent=clean(e.summary);else sum.remove();
+  const box=v.querySelector('.secs');
+  (Array.isArray(e.sections)?e.sections:[]).forEach(sec=>{const h=document.createElement('h4');h.textContent=clean(sec.heading);box.appendChild(h);
+   const w=document.createElement('div');w.className='rp-tw';const t=document.createElement('table');t.className='rp-t';
+   const th=document.createElement('thead'),tr=document.createElement('tr');(sec.columns||[]).forEach(c=>{const x=document.createElement('th');x.textContent=clean(c);tr.appendChild(x)});th.appendChild(tr);t.appendChild(th);
+   const tb=document.createElement('tbody');(sec.rows||[]).forEach(r=>{const y=document.createElement('tr');(Array.isArray(r)?r:[]).forEach(c=>{const d=document.createElement('td');const sv=clean(c);d.textContent=sv;if(NUM.test(sv))d.className='n';y.appendChild(d)});tb.appendChild(y)});t.appendChild(tb);w.appendChild(t);box.appendChild(w);
+   if(sec.truncated){const n=document.createElement('p');n.className='rp-note';n.textContent='Showing first '+(sec.rows||[]).length+' of '+(sec.total||'')+' rows. Download the PDF for the full report.';box.appendChild(n)}});
+  const bt=v.querySelector('.rp-btns');
+  if(e.pdf){const a=document.createElement('a');a.className='go';a.href=String(e.pdf);a.target='_blank';a.rel='noopener';a.setAttribute('download','');a.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Download PDF';bt.appendChild(a)}
+  const ag=document.createElement('button');ag.type='button';ag.className='why';ag.textContent='Ask another question';ag.onclick=idle;bt.appendChild(ag);
+  swap(v,'why');$('live').classList.add('is-done');$('lt').textContent='Report ready';busy=false};
  const handlers={
+  mode(e){rmode=e.mode==='report';if(rmode){A.forEach(a=>{if(a.sp)a.sp.setAttribute('class','spoke')});A[0].el.classList.add('think');rstat()}},
+  working(e){if(!rmode)return;if(e.text)rtext=clean(e.text);rstat()},
+  report(e){rmode=true;A[0].el.classList.remove('think');A[0].el.classList.add('said');A[0].el.querySelector('.vb').textContent='✓';showReport(e)},
   started(){phase='send';swap(stat(),'think');A.slice(1).forEach(a=>{a.el.classList.add('think');a.sp.setAttribute('class','spoke on')})},
   agent(e){const a=BYID[e.id];if(!a||a.chair)return;phase='back';n++;
    a.el.classList.remove('think');a.el.classList.add('said');

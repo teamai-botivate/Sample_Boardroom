@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your AI Boardroom is in session</title>
+<style>
+body{margin:0;background:#fff;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ar-board{--ink:#0F172A;--ink2:#334155;--muted:#64748B;--faint:#94A3B8;--blue:#2563EB;--blue-d:#1D4ED8;--tint:#EEF3FF;--yellow:#F8D57E;--yellow-2:#F5C451;--navy:#0B1B3F;--gold-ink:#8A6500;color:var(--ink);max-width:1440px;margin:0 auto;padding:clamp(40px,6vw,90px) clamp(16px,3vw,48px)}
+.ar-board,.ar-board *,.ar-board :after,.ar-board :before{box-sizing:border-box}
+.ar-board h2,.ar-board p,.ar-board ul,.ar-board h3{margin:0;padding:0}.ar-board ul{list-style:none}
+.ar-board svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.bd-head{max-width:820px;margin:0 auto clamp(30px,4vw,52px);text-align:center}
+.bd-eyebrow{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue)}.bd-eyebrow span{color:var(--yellow-2)}
+.bd-h2{margin-top:14px;font-size:clamp(28px,3.4vw,46px);line-height:1.1;font-weight:800;letter-spacing:-.03em}.bd-h2 span{color:var(--blue)}
+.bd-sub{margin:14px auto 0;max-width:62ch;font-size:clamp(16px,1.35vw,18px);line-height:1.65;color:var(--muted)}.bd-sub b{color:var(--ink2);font-weight:600}
+.bd-frame{max-width:1020px;margin:0 auto;border-radius:18px;overflow:hidden;background:#fff;border:2px solid #2563eb;box-shadow:0 30px 60px -32px rgba(37,99,235,.45)}
+.bd-stage{position:relative;overflow:hidden;background:#fff}
+.bd-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid #e6e9ef;background:#F7F8FA}
+.bd-title{display:flex;align-items:center;gap:9px;font-size:13px;white-space:nowrap}
+.bd-sq{width:13px;height:13px;border-radius:3px;background:var(--blue)}.bd-dim{color:var(--muted)}
+.bd-live{display:inline-flex;align-items:center;gap:6px;margin-left:6px;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--blue)}
+.bd-live em{width:6px;height:6px;border-radius:50%;background:currentColor}
+.bd-live:not(.is-done) em{animation:bdLive 1.4s infinite}
+.bd-live.is-done{color:var(--navy)}.bd-live.is-done em{background:var(--yellow-2);box-shadow:0 0 0 3px rgba(245,196,81,.3)}
+.bd-room{position:relative;height:560px;overflow:hidden;background:radial-gradient(60% 70% at 50% 50%,#fff 0,#F6F8FC 60%,#EEF2F9 100%)}
+.bd-room:before{content:"";position:absolute;inset:0;background:radial-gradient(#DCE3EF 1px,transparent 1.2px) 0 0/22px 22px;-webkit-mask-image:radial-gradient(75% 75% at 50% 50%,transparent 35%,#000 85%);mask-image:radial-gradient(75% 75% at 50% 50%,transparent 35%,#000 85%)}
+.ar-board .bd-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.t-glow{fill:none;stroke:rgba(37,99,235,.08);stroke-width:26}.t-fill{fill:url(#bdTable)}
+.t-ring{fill:none;stroke:url(#bdRing);stroke-width:2.2}.t-inner{fill:none;stroke:rgba(37,99,235,.18);stroke-width:1;stroke-dasharray:3 7}
+.spoke{stroke:#C9D6F2;stroke-width:1.4;stroke-dasharray:4 6;opacity:0;transition:opacity .4s;fill:none}
+.spoke.on{opacity:1;stroke:var(--blue);animation:bdDash .7s linear infinite}
+.spoke.in{opacity:1;stroke:var(--yellow-2);animation:bdDash .7s linear infinite}
+.seat{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;gap:7px;transform:translate(-50%,-50%);transition:opacity .4s;opacity:.5}
+.seat.on{opacity:1}.seat.dim{opacity:.14}
+.av{position:relative;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#fff;color:var(--blue);box-shadow:0 0 0 1px #DCE5F5,0 12px 24px -12px rgba(15,23,42,.35);transition:box-shadow .3s}
+.ar-board .av svg{width:22px;height:22px}.av b{font-size:20px;font-weight:800;line-height:1}
+.seat.chair .av{background:#2563EB;color:#fff;box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(245,196,81,.45),0 14px 30px -10px rgba(37,99,235,.75)}
+.ar-board .seat.chair .av svg{width:38px;height:38px;transition:opacity .35s}
+.seat.chair.think .av{box-shadow:0 0 0 3px #fff,0 0 0 5px rgba(245,196,81,.75),0 0 34px 4px rgba(245,196,81,.45)}
+.ring{position:absolute;inset:-6px;border-radius:50%;border:2px solid transparent;border-top-color:var(--blue);border-right-color:rgba(37,99,235,.35);opacity:0}
+.seat.think .ring{opacity:1;animation:bdSpin .8s linear infinite}
+.seat.chair.think .ring{inset:-9px;border-top-color:var(--yellow-2);border-right-color:rgba(245,196,81,.35)}
+.seat.said .av{box-shadow:0 0 0 2px var(--blue),0 12px 24px -12px rgba(37,99,235,.5)}
+.seat.said.cond .av{box-shadow:0 0 0 2px var(--yellow-2),0 12px 24px -12px rgba(245,196,81,.6)}
+.vb{position:absolute;right:-4px;top:-4px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:2px solid #fff;font-size:11px;font-weight:900;color:#fff;background:var(--blue);transform:scale(0);transition:transform .35s cubic-bezier(.2,.9,.25,1.5)}
+.seat.cond .vb{background:var(--yellow-2);color:#1F2937}.seat.said .vb{transform:scale(1)}
+.nm{padding:3px 9px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px #E2E8F0;font-size:11.5px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.seat.chair .nm{color:#fff;box-shadow:none;background:var(--navy)}.nm .s{display:none}
+.bd-center{position:absolute;left:50%;top:50%;z-index:4;transform:translate(-50%,-50%);width:440px;text-align:center}
+.bd-center[data-p=decide]{width:min(480px,calc(100% - 28px))}
+.bd-center.swap{animation:bdCenter .45s cubic-bezier(.2,.8,.2,1)}
+.ask{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px #DCE5F5,0 18px 40px -22px rgba(37,99,235,.55);text-align:left}
+.ask .me{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:50%;background:var(--yellow);font-size:10.5px;font-weight:800;color:#1F2937}
+.ask p{flex:1;min-width:0;font-size:14.5px;font-weight:600;line-height:1.35}.ask p.ph{color:var(--faint);font-weight:500}
+.ask p i{display:inline-block;width:2px;height:1.05em;margin-left:1px;vertical-align:-2px;background:var(--blue);animation:bdBlink 1s steps(1) infinite}
+.ask .send{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:11px;background:#E8EDF7;color:#94A3B8;transition:.2s}
+.ask .send.ready{background:var(--blue);color:#fff}.ask .send.press{transform:scale(.9)}.ar-board .ask .send svg{width:16px;height:16px}
+.hint{margin-top:12px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.status{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;padding:18px 20px;border-radius:18px;background:rgba(255,255,255,.88);backdrop-filter:blur(3px);box-shadow:0 0 0 1px rgba(226,232,240,.9),0 24px 50px -28px rgba(15,23,42,.4)}
+.status .k{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}.status .k.v{color:var(--gold-ink)}
+.status .big{font-size:clamp(20px,2vw,26px);font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.status .bar{width:100%;height:6px;border-radius:6px;background:#E3E9F5;overflow:hidden}
+.status .bar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#4F86F2,#2563EB);transition:width .5s ease}
+.status .q{max-width:34ch;font-size:13px;color:var(--muted)}
+.feed{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:4px;text-align:left}
+.feed li{display:grid;grid-template-columns:8px auto minmax(0,1fr);gap:8px;align-items:baseline;padding:8px 10px;border-radius:10px;background:#F6F8FC;font-size:12.5px;line-height:1.35;color:var(--ink2)}
+.feed li i{width:7px;height:7px;border-radius:50%;background:var(--blue);align-self:center}.feed li.c i{background:var(--yellow-2)}
+.feed li b{white-space:nowrap;color:var(--ink);font-size:12px}.feed li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed li.new{animation:bdIn .35s ease}.feed li:nth-child(2){opacity:.75}.feed li:nth-child(3){opacity:.5}
+.dec{padding:20px 22px;border-radius:20px;background:#fff;box-shadow:0 0 0 1px #E2E8F0,0 30px 70px -30px rgba(15,23,42,.45);text-align:left}
+.dec .k{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}
+.dec .k i{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:#2563EB;color:#fff}.ar-board .dec .k i svg{width:14px;height:14px}
+.dec h3{margin-top:12px;font-size:clamp(18px,1.7vw,21px);line-height:1.3;font-weight:700;letter-spacing:-.015em}.dec h3 span{color:var(--blue)}
+.vote{display:flex;height:8px;margin-top:14px;border-radius:8px;overflow:hidden;gap:3px}
+.vote i{display:block;height:100%;border-radius:8px;transform-origin:left;animation:bdGrow .6s cubic-bezier(.2,.8,.2,1) both}
+.vote .g{background:var(--blue);flex:4}.vote .y{background:var(--yellow-2);flex:3;animation-delay:.15s}
+.vlab{display:flex;gap:14px;margin-top:7px;font-size:11.5px;font-weight:700;color:var(--muted)}.vlab b{color:var(--ink)}
+.vlab span:before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;vertical-align:1px}
+.vlab .g:before{background:var(--blue)}.vlab .y:before{background:var(--yellow-2)}.vlab .n:before{background:#CBD5E1}
+.acts{margin-top:12px}
+.acts li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #eef1f6;font-size:13.5px;font-weight:500;color:var(--ink2);opacity:0;animation:bdIn .4s ease forwards}
+.acts li:nth-child(1){animation-delay:.25s}.acts li:nth-child(2){animation-delay:.4s}.acts li:nth-child(3){animation-delay:.55s}
+.acts .o{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--tint);color:var(--blue);font-size:12px;font-weight:800}
+.acts em{padding:3px 8px;border-radius:999px;background:#F1F5F9;font-style:normal;font-size:11.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.go{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:var(--blue);color:#fff;font:inherit;font-size:14px;font-weight:700;box-shadow:0 10px 20px -10px rgba(37,99,235,.9);transition:.25s;cursor:pointer}
+.ar-board .go svg{width:15px;height:15px;stroke-width:2.6}.go.press{transform:scale(.97);background:var(--blue-d)}
+.go.done{background:var(--tint);color:var(--blue-d);box-shadow:inset 0 0 0 1px #C9D8FB}
+.ar-board .go.done svg{width:18px;height:18px;padding:3px;border-radius:50%;background:var(--yellow-2);color:var(--ink);stroke-width:3.2}
+.bd-launch{position:absolute;left:0;top:0;z-index:7;width:34px;height:0;opacity:0;pointer-events:none}
+.bd-launch .rk{position:absolute;left:-4px;top:-24px;width:42px;height:42px;filter:drop-shadow(0 0 1px rgba(37,99,235,.9)) drop-shadow(0 6px 12px rgba(37,99,235,.45))}
+.ar-board .bd-launch .rk svg{width:42px;height:42px;fill:#fff;stroke:#2563EB}
+.bd-launch .trail{position:absolute;left:50%;top:12px;width:6px;height:60px;transform:translateX(-50%);border-radius:6px;background:linear-gradient(180deg,#F5C451,rgba(248,213,126,.55) 35%,rgba(248,213,126,0))}
+.bd-foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;margin-top:24px;font-size:14px;color:var(--muted)}
+.bd-foot b{color:var(--ink);font-weight:800}.bd-foot i{width:4px;height:4px;border-radius:50%;background:#CBD5E1}
+@keyframes bdIn{0%{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes bdCenter{0%{opacity:0;transform:translate(-50%,-46%) scale(.97)}to{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes bdSpin{to{transform:rotate(1turn)}}@keyframes bdBlink{50%{opacity:0}}
+@keyframes bdGrow{0%{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes bdLive{0%{box-shadow:0 0 0 0 rgba(37,99,235,.5)}to{box-shadow:0 0 0 6px rgba(37,99,235,0)}}
+@keyframes bdDash{to{stroke-dashoffset:-20}}
+@media(max-width:900px){.feed{display:none}}
+@media(max-width:640px){.bd-room{height:470px}.av{width:46px;height:46px}.av svg{width:19px;height:19px}.nm{font-size:10.5px;padding:2px 7px}.nm .l{display:none}.nm .s{display:inline}.bd-dim{display:none}.bd-center{width:calc(100% - 28px)}.hint,.status .q{display:none}.dec{padding:16px}.acts li{font-size:12px}}
+.ask input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:14.5px;font-weight:600;line-height:1.35;color:var(--ink);padding:0}
+.ask input::placeholder{color:var(--faint);font-weight:500}
+.ask .send{cursor:pointer;border:0;padding:0}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+.chips button{border:0;cursor:pointer;font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2);background:#fff;padding:5px 10px;border-radius:999px;box-shadow:0 0 0 1px #DCE5F5;transition:.2s}
+.chips button:hover{color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.warn{margin-top:8px;font-size:12px;font-weight:600;color:#B45309}
+.seat.against .vb{background:#EF4444;color:#fff}
+.seat.said.against .av{box-shadow:0 0 0 2px #EF4444,0 12px 24px -12px rgba(239,68,68,.5)}
+.vote .r{background:#EF4444;animation-delay:.3s}.vlab .r:before{background:#EF4444}
+.feed li.r i{background:#EF4444}
+.err{padding:18px 20px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px #FECACA,0 24px 50px -28px rgba(15,23,42,.4);text-align:center}
+.err p{font-size:13.5px;font-weight:600;color:#991B1B;line-height:1.4}
+.err button,.again{margin-top:12px;border:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700;color:#fff;background:var(--blue);padding:9px 16px;border-radius:10px}
+.again{display:block;margin:12px auto 0;background:transparent;color:var(--blue);padding:4px 8px;text-decoration:underline}
+.ar-board .ask .send svg{pointer-events:none}
+</style></head>
+<body>
+<section class="ar-board" id="ai-boardroom">
+  <header class="bd-head">
+    <p class="bd-eyebrow"><span>AI</span> Boardroom</p>
+    <h2 class="bd-h2">Your <span>AI Boardroom</span> is in session</h2>
+    <p class="bd-sub">Stop coordinating meetings one by one. Bring everyone's opinions together in <b>AI Boardroom</b>, let AI analyse the discussion, and turn multiple perspectives into <b>one clear decision</b>.</p>
+  </header>
+  <div class="bd-frame" id="frame"><div class="bd-stage">
+    <div class="bd-top">
+      <p class="bd-title"><i class="bd-sq"></i><b>AI Boardroom</b><span class="bd-dim">Live meeting</span><span class="bd-live" id="live"><em></em><span id="lt">In session</span></span></p>
+    </div>
+    <div class="bd-room" id="room">
+      <svg class="bd-svg" viewBox="0 0 1016 560" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="bdTable" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#EAF0FC"/></radialGradient>
+          <linearGradient id="bdRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563EB"/><stop offset="1" stop-color="#F5C451"/></linearGradient>
+        </defs>
+        <ellipse class="t-glow" cx="508" cy="280" rx="315" ry="205"/>
+        <ellipse class="t-fill" cx="508" cy="280" rx="315" ry="205"/>
+        <ellipse class="t-ring" cx="508" cy="280" rx="315" ry="205"/>
+        <ellipse class="t-inner" cx="508" cy="280" rx="285" ry="178"/>
+        <g id="spokes"></g>
+      </svg>
+      <div id="seats"></div>
+      <div class="bd-center swap" id="center" data-p="ask"></div>
+      <div class="bd-launch" id="launch"><span class="trail"></span><span class="rk"><svg viewBox="0 0 24 24"><path d="M12 2c3 2 5 6 5 10l-2 4H9l-2-4c0-4 2-8 5-10z"/><circle cx="12" cy="10" r="1.6"/><path d="M9 16l-3 3 3-1M15 16l3 3-3-1"/></svg></span></div>
+    </div>
+  </div></div>
+  <p class="bd-foot"><span><b>8</b> AI executives</span><i></i><span><b>1</b> question</span><i></i><span><b>1</b> clear decision</span></p>
+</section>
+<script>
+const ic={
+ crown:'<svg viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>',
+ sales:'<svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
+ rs:'<b>&#8377;</b>',
+ coo:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>',
+ hr:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><path d="M17 4a3.5 3.5 0 010 7M22 20c0-3-2-5-4-5.6"/></svg>',
+ buy:'<svg viewBox="0 0 24 24"><path d="M3 4h3l2.5 11h10L21 7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/></svg>',
+ acc:'<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M8 15h2M12 15h2"/></svg>',
+ str:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg>'};
+const A=[
+ {id:'chair',n:'Super Agent',s:'Super',i:'crown',x:508,y:72.8,chair:1},
+ {id:'sales',n:'AI Sales Head',s:'Sales',i:'sales',x:730.7,y:133.5},
+ {id:'cfo',n:'AI CFO',s:'CFO',i:'rs',x:823,y:280},
+ {id:'coo',n:'AI COO',s:'COO',i:'coo',x:730.7,y:426.5},
+ {id:'hr',n:'AI HR Head',s:'HR',i:'hr',x:508,y:487.2},
+ {id:'purchase',n:'AI Purchase Head',s:'Purchase',i:'buy',x:285.3,y:426.5},
+ {id:'accountant',n:'AI Accountant',s:'Accounts',i:'acc',x:193,y:280},
+ {id:'strategy',n:'Strategy Advisor',s:'Strategy',i:'str',x:285.3,y:133.5}];
+const BYID={};A.forEach(a=>BYID[a.id]=a);
+const CHIPS=['Should we hire 2 more sales executives this quarter?','Can we afford to open a second warehouse?','Should we raise prices by 5%?'];
+const $=id=>document.getElementById(id);
+const room=$('room'),center=$('center'),seatsEl=$('seats'),spokes=$('spokes'),launch=$('launch');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+A.forEach(a=>{const d=document.createElement('div');d.className='seat'+(a.chair?' chair':'');
+ d.style.left=(a.x/1016*100)+'%';d.style.top=(a.y/560*100)+'%';
+ d.innerHTML=`<span class="av">${ic[a.i]}<span class="ring"></span><span class="vb"></span></span><span class="nm"><span class="l">${a.n}</span><span class="s">${a.s}</span></span>`;
+ seatsEl.appendChild(d);a.el=d;
+ if(!a.chair){const l=document.createElementNS('http://www.w3.org/2000/svg','line');l.setAttribute('class','spoke');l.setAttribute('x1',508);l.setAttribute('y1',280);l.setAttribute('x2',a.x);l.setAttribute('y2',a.y);spokes.appendChild(l);a.sp=l;}});
+const SEND='<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+let busy=false,ready=true;
+function swap(node,p){center.dataset.p=p;center.replaceChildren(node);center.classList.remove('swap');void center.offsetWidth;center.classList.add('swap')}
+function html(h){const t=document.createElement('template');t.innerHTML=h;return t.content}
+function idle(){
+ busy=false;
+ A.forEach(a=>{a.el.className='seat on'+(a.chair?' chair':'');if(a.sp)a.sp.setAttribute('class','spoke')});
+ launch.style.opacity=0;$('live').classList.remove('is-done');$('lt').textContent='In session';
+ const f=html(`<div class="ask"><span class="me">You</span><input id="q" maxlength="300" placeholder="Ask your board…" autocomplete="off"><button class="send" id="send" aria-label="Ask">${SEND}</button></div><p class="hint">Ask your AI board anything</p><div class="chips" id="chips"></div>${ready?'':'<p class="warn">Demo is not configured (missing API key)</p>'}`);
+ swap(f,'ask');
+ const q=$('q'),send=$('send');
+ CHIPS.forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.onclick=()=>{q.value=c;sync();q.focus()};$('chips').appendChild(b)});
+ const sync=()=>send.classList.toggle('ready',q.value.trim().length>0);
+ q.oninput=sync;q.onkeydown=e=>{if(e.key==='Enter')submit()};send.onclick=submit;
+ function submit(){const v=q.value.trim();if(v&&!busy)ask(v)}
+}
+function showError(msg){
+ const f=html('<div class="err"><p></p><button type="button">Try again</button></div>');
+ f.querySelector('p').textContent=msg;f.querySelector('button').onclick=idle;
+ A.forEach(a=>{a.el.classList.remove('think');if(a.sp)a.sp.setAttribute('class','spoke')});launch.style.opacity=0;
+ swap(f,'think');busy=false;
+}
+async function ask(Q){
+ busy=true;
+ const rr=room.getBoundingClientRect(),cr=center.getBoundingClientRect(),ch=A[0].el.getBoundingClientRect();
+ $('send').classList.add('press');
+ const sx=cr.left+cr.width/2-rr.left-17,sy=cr.top-rr.top,ex=ch.left+ch.width/2-rr.left-17,ey=ch.top+ch.height/2-rr.top;
+ launch.style.transition='none';launch.style.transform=`translate(${sx}px,${sy}px)`;launch.style.opacity=1;
+ void launch.offsetWidth;launch.style.transition='transform .9s cubic-bezier(.4,0,.2,1)';launch.style.transform=`translate(${ex}px,${ey}px)`;
+ const landed=sleep(900).then(()=>{launch.style.opacity=0;A[0].el.classList.add('think')});
+ // status card
+ let phase='send',n=0;const feed=[];
+ const stat=()=>{const t={send:['Question sent to all 8 agents','Every agent is thinking in parallel…'],back:['Answers coming in',n+' of 7 agents answered'],decide:['Super Agent is deciding','Combining all 7 opinions into one decision…']}[phase];
+  const f=html('<div class="status"><span class="k"></span><p class="big"></p><div class="bar"><i></i></div><p class="q"></p><ul class="feed"></ul></div>');
+  const k=f.querySelector('.k');k.textContent=t[0];if(phase==='decide')k.classList.add('v');
+  f.querySelector('.big').textContent=t[1];f.querySelector('.bar i').style.width=(phase==='decide'?100:n/7*100)+'%';
+  f.querySelector('.q').textContent=Q;
+  const ul=f.querySelector('.feed');feed.slice(-3).reverse().forEach((x,i)=>{const li=document.createElement('li');
+   if(x.stance==='conditions')li.className='c';else if(x.stance==='against')li.className='r';if(!i)li.classList.add('new');
+   li.innerHTML='<i></i><b></b><span></span>';li.children[1].textContent=BYID[x.id]?BYID[x.id].s:x.id;li.children[2].textContent=x.say||'';ul.appendChild(li)});
+  return f};
+ const show=()=>{center.dataset.p='think';center.replaceChildren(stat())};
+ const handlers={
+  started(){phase='send';swap(stat(),'think');A.slice(1).forEach(a=>{a.el.classList.add('think');a.sp.setAttribute('class','spoke on')})},
+  agent(e){const a=BYID[e.id];if(!a||a.chair)return;phase='back';n++;
+   a.el.classList.remove('think');a.el.classList.add('said');
+   const st=['agree','conditions','against'].includes(e.stance)?e.stance:'conditions';
+   if(st==='conditions')a.el.classList.add('cond');if(st==='against')a.el.classList.add('against');
+   a.el.querySelector('.vb').textContent=st==='agree'?'\u2713':st==='against'?'\u2715':'!';
+   a.sp.setAttribute('class','spoke in');feed.push({id:e.id,stance:st,say:String(e.say||'')});show()},
+  deciding(){phase='decide';show();A[0].el.classList.add('think')},
+  decision(e){A[0].el.classList.remove('think');A[0].el.classList.add('said');A[0].el.querySelector('.vb').textContent='✓';
+   A.slice(1).forEach(a=>{a.el.classList.add('dim');a.sp.setAttribute('class','spoke')});
+   const g=+e.agree||0,y=+e.conditions||0,r=+e.against||0;
+   const f=html(`<div class="dec"><p class="k"><i>${ic.crown}</i>Board decision · Super Agent</p><h3><span></span> <em style="font-style:normal"></em></h3><div class="vote"></div><div class="vlab"></div><ul class="acts"></ul><button class="go" type="button">Approve decision</button></div>`);
+   f.querySelector('h3 span').textContent=e.decision||'';f.querySelector('h3 em').textContent=e.rest||'';
+   const vote=f.querySelector('.vote');[['g',g],['y',y],['r',r]].forEach(([c,v])=>{if(v>0){const i=document.createElement('i');i.className=c;i.style.flex=v;vote.appendChild(i)}});
+   const vl=f.querySelector('.vlab');[['g',g,' agree'],['y',y,' with conditions'],['n',r,' against']].forEach(([c,v,t])=>{const s=document.createElement('span');s.className=c==='n'&&r>0?'r':c;const b=document.createElement('b');b.textContent=v;s.append(b,t);vl.appendChild(s)});
+   const ul=f.querySelector('.acts');(Array.isArray(e.actions)?e.actions:[]).slice(0,3).forEach((x,i)=>{const li=document.createElement('li');li.innerHTML='<span class="o"></span><span></span><em></em>';li.children[0].textContent=i+1;li.children[1].textContent=x.text||'';li.children[2].textContent=x.owner||'';ul.appendChild(li)});
+   swap(f,'decide');
+   const go=center.querySelector('.go');let again=false;
+   const showAgain=()=>{if(again||!center.querySelector('.dec'))return;again=true;const b=document.createElement('button');b.type='button';b.className='again';b.textContent='Ask another question';b.onclick=idle;center.querySelector('.dec').appendChild(b)};
+   go.onclick=()=>{go.classList.add('press');setTimeout(()=>{go.classList.remove('press');go.classList.add('done');go.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Decision approved';go.onclick=null;$('live').classList.add('is-done');$('lt').textContent='Decision made';showAgain()},250)};
+   setTimeout(showAgain,8000);busy=false},
+  error(e){showError(e.message||'Something went wrong. Please try again.')}};
+ // queue events until the rocket lands
+ let chain=landed;
+ const dispatch=e=>{chain=chain.then(()=>{const h=handlers[e.type];if(h)h(e)})};
+ try{
+  const res=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:Q})});
+  if(!res.ok||!res.body){let m='Request failed ('+res.status+')';try{const j=await res.json();if(j.detail)m=typeof j.detail==='string'?j.detail:m}catch(_){ }dispatch({type:'error',message:m});return}
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+   let i;while((i=buf.indexOf('\n\n'))>=0){const blk=buf.slice(0,i);buf=buf.slice(i+2);
+    const line=blk.split('\n').filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trim()).join('');
+    if(line){try{dispatch(JSON.parse(line))}catch(_){}}}}
+ }catch(err){dispatch({type:'error',message:'Could not reach the server. Please try again.'})}
+}
+fetch('/api/status').then(r=>r.json()).then(j=>{ready=!!j.ready;if(!ready&&!busy&&!document.querySelector('.warn')){const c=center.querySelector('.hint');if(c){const w=document.createElement('p');w.className='warn';w.textContent='Demo is not configured (missing API key)';c.after(w)}}}).catch(()=>{});
+idle();
+</script>
+</body></html>

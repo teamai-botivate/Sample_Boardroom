@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: sample-boardroom
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/status
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: AGENT_MODEL
+        value: claude-haiku-5-5
+      - key: CHAIR_MODEL
+        value: claude-sonnet-5-5

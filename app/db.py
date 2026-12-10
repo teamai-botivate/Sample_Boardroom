@@ -93,13 +93,15 @@ def schema_text() -> str:
     return "\n".join(f"- {t}({', '.join(c.split()[0] for c in cols.split(', '))}): {DESCRIPTIONS.get(t, '')}" for t, (cols, _) in SCHEMA.items())
 
 
-def run_select(conn: sqlite3.Connection, sql: str, limit: int = 300) -> tuple[list[str], list[list], int]:
+def run_select(conn: sqlite3.Connection, sql: str, limit: int = 300, allowed: set[str] | None = None) -> tuple[list[str], list[list], int]:
     """Run one read-only SELECT. Returns (columns, rows, total_rows). Anything else is refused."""
     q = sql.strip().rstrip(";").strip()
     if ";" in q or not q.lower().startswith(("select", "with")):
         raise ValueError("only a single SELECT is allowed")
 
-    def auth(action, *_):
+    def auth(action, arg1=None, *_):
+        if action == sqlite3.SQLITE_READ and allowed is not None and arg1 not in allowed:
+            return sqlite3.SQLITE_DENY
         return sqlite3.SQLITE_OK if action in (sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE) else sqlite3.SQLITE_DENY
 
     conn.set_authorizer(auth)

@@ -86,3 +86,34 @@ class ReportTests(unittest.TestCase):
         for bad in ("DROP TABLE staff", "select 1; delete from staff", "update staff set name='x'"):
             with self.assertRaises(Exception):
                 db.run_select(c, bad)
+
+
+class ReviewTests(unittest.TestCase):
+    def test_company_review(self):
+        from app import report
+
+        async def complete(model, system, user, max_tokens):
+            if "Classify" in system:
+                return "review"
+            if "read-only SQLite SELECT" in system:
+                if "AI Sales Head" in system:
+                    return '{"queries":[{"heading":"Sales by month","sql":"SELECT month, revenue_lakh FROM monthly_sales WHERE month = \'Nov\'"}]}'
+                if "AI Purchase Head" in system:  # tries a table it must not see
+                    return '{"queries":[{"heading":"Staff","sql":"SELECT name, salary_lakh_pa FROM staff"}]}'
+                return '{"queries":[{"heading":"Cash","sql":"SELECT month, closing_lakh FROM cash"}]}'
+            return "Short note with 5 numbers."
+
+        async def go():
+            return [e async for e in board.run_board("give me the report of last month", complete)]
+        ev = asyncio.run(go())
+        types = [e["type"] for e in ev]
+        self.assertEqual(types[:2], ["mode", "started"])
+        self.assertEqual(ev[0]["mode"], "review")
+        self.assertEqual(types.count("agent"), 7)
+        rep = ev[-1]
+        self.assertEqual(rep["type"], "report")
+        heads = [s["heading"] for s in rep["sections"]]
+        self.assertEqual(heads[0], "Department summaries")
+        self.assertIn("Sales Head: Sales by month", heads)
+        self.assertFalse(any(h.startswith("Purchase") for h in heads))  # blocked: staff table is not Purchase's
+        self.assertTrue(report.make_pdf(report.get(rep["id"])).startswith(b"%PDF"))

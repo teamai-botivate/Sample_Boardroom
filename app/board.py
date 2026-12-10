@@ -87,9 +87,9 @@ async def run_board(question: str, complete: Complete = llm.complete) -> AsyncIt
         yield {"type": "error", "message": str(e)}
         return
     yield {"type": "mode", "mode": mode}
-    if mode == "report":
+    if mode in ("report", "review"):
         try:
-            async for ev in report.build_report(question, complete):
+            async for ev in (report.build_review if mode == "review" else report.build_report)(question, complete):
                 yield ev
         except llm.LLMError as e:
             yield {"type": "error", "message": str(e)}

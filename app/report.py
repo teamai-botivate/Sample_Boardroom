@@ -9,7 +9,7 @@ import io
 import os
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, AsyncIterator
 
 from . import db, llm
@@ -20,7 +20,8 @@ _TTL = 3600
 MAX_ROWS = 300
 
 CLASSIFY = ('Classify the user message sent to a company AI Boardroom. Reply with one word only. '
-            '"report" = the user wants existing data shown: a list, report, table, summary, count, status, details, "give me", "show me", "how many". '
+            '"review" = a broad periodic or company-wide report that needs every department: "report of last month", "monthly report", "how did we do", "overall performance", "company status". '
+            '"report" = a specific list or data request: "list of employees", "show pending receivables", "how many orders", one topic. '
             '"decision" = the user wants a recommendation or a yes/no judgement: "should we", "can we afford", "is it wise", hire/buy/raise/expand/close questions.')
 
 
@@ -31,7 +32,8 @@ async def classify(question: str, complete: Complete) -> str:
         raise
     except Exception:  # noqa: BLE001
         return "decision"
-    return "report" if "report" in out.lower() else "decision"
+    out = out.lower()
+    return "review" if "review" in out else "report" if "report" in out else "decision"
 
 
 def _planner() -> str:
@@ -172,3 +174,85 @@ def make_pdf(rep: dict[str, Any]) -> bytes:
             flow.append(Paragraph(f"Showing the first {len(s['rows'])} rows.", meta))
     doc.build(flow, onFirstPage=chrome, onLaterPages=chrome)
     return buf.getvalue()
+
+
+def _period(today: datetime) -> str:
+    last = (today.replace(day=1) - timedelta(days=1)).strftime("%b")
+    return (f"Today is {today.strftime('%d %b %Y')}. Month columns hold labels like Jul, Aug, Nov, Dec (all 2026). "
+            f"'Last month' means {last}; 'this month' means {today.strftime('%b')}. If no period is named, show the last 3 months.")
+
+
+async def _department(aid: str, question: str, complete: Complete, today: datetime) -> dict[str, Any]:
+    from . import board
+
+    tables = list(dict.fromkeys(db.ACCESS[aid] + (["staff"] if aid == "hr" else [])))
+    schema = "\n".join(l for l in db.schema_text().split("\n") if l[2:].split("(")[0] in tables)
+    sys1 = (f"You are the {board.AGENTS[aid]} of {db.COMPANY}. Focus: {board.ROLE_FOCUS[aid]}. {_period(today)} "
+            "Write 1 or 2 read-only SQLite SELECT queries for YOUR part of the report requested by the user, using only these tables:\n" + schema +
+            '\nUse clear column aliases. Reply with JSON only: {"queries":[{"heading":"short heading","sql":"SELECT ..."}]}.')
+    plan = parse_json(await complete(os.getenv("AGENT_MODEL", "claude-haiku-5-5"), sys1, question, 700))
+    secs: list[dict[str, Any]] = []
+    for item in (plan.get("queries") or [])[:2]:
+        if not isinstance(item, dict):
+            continue
+        try:
+            cols, rows, total = db.run_select(_conn(), str(item.get("sql", "")), 40, set(tables))
+        except Exception:  # noqa: BLE001
+            continue
+        secs.append({"heading": f"{board.AGENTS[aid].replace('AI ', '')}: {_plain(item.get('heading')) or 'Data'}", "columns": cols,
+                     "rows": [["" if v is None else v for v in r] for r in rows], "truncated": total > 40, "total": total})
+    if not secs:
+        return {"id": aid, "sections": [], "comment": "No data available for this period."}
+    digest = "\n\n".join(f"{s['heading']}\n" + " | ".join(s["columns"]) + "\n" + "\n".join(" | ".join(str(v) for v in r) for r in s["rows"][:15]) for s in secs)
+    comment = await complete(os.getenv("AGENT_MODEL", "claude-haiku-5-5"),
+                             f"You are the {board.AGENTS[aid]}. Write 2 plain sentences for the monthly report: the key numbers and one point to watch. No markdown.",
+                             f"Request: {question}\n\n{digest}", 250)
+    return {"id": aid, "sections": secs, "comment": _plain(comment)}
+
+
+async def build_review(question: str, complete: Complete) -> AsyncIterator[dict[str, Any]]:
+    """Company-wide report: every department prepares its own section in parallel, the Super Agent compiles them."""
+    import asyncio
+
+    from . import board
+
+    today = datetime.now()
+    yield {"type": "started", "agents": list(board.AGENTS)}
+    queue: asyncio.Queue = asyncio.Queue()
+
+    async def one(aid: str) -> None:
+        try:
+            await queue.put((aid, await _department(aid, question, complete, today), None))
+        except Exception as e:  # noqa: BLE001
+            await queue.put((aid, None, e))
+
+    tasks = [asyncio.create_task(one(a)) for a in board.AGENTS]
+    parts: dict[str, dict[str, Any]] = {}
+    try:
+        for _ in board.AGENTS:
+            aid, res, err = await queue.get()
+            if isinstance(err, llm.LLMError):
+                yield {"type": "error", "message": str(err)}
+                return
+            if err is not None or res is None:
+                res = {"id": aid, "sections": [], "comment": "Could not prepare this section."}
+            parts[aid] = res
+            n = sum(len(s["rows"]) for s in res["sections"])
+            yield {"type": "agent", "id": aid, "stance": "agree", "say": f"Section ready ({n} rows)" if n else "No data for this period", "reason": res["comment"]}
+    finally:
+        for t in tasks:
+            t.cancel()
+    yield {"type": "deciding"}
+    notes = "\n".join(f"- {board.AGENTS[a]}: {p['comment']}" for a, p in parts.items())
+    summary = await complete(os.getenv("CHAIR_MODEL", "claude-sonnet-5-5"),
+                             "You are the Super Agent of " + db.COMPANY + ". Seven department heads sent their notes for the requested report. Write the executive summary: "
+                             "3-4 plain sentences covering overall performance with the key numbers and the 2 biggest risks. No markdown, no bullet points.",
+                             f"Request: {question}\n\nDepartment notes:\n{notes}", 500)
+    sections: list[dict[str, Any]] = [{"heading": "Department summaries", "columns": ["Department", "Summary"],
+                                       "rows": [[board.AGENTS[a].replace("AI ", ""), p["comment"]] for a, p in parts.items()], "truncated": False, "total": len(parts)}]
+    for a in board.AGENTS:
+        sections += parts[a]["sections"]
+    rid = uuid.uuid4().hex[:12]
+    rep = {"id": rid, "title": "Monthly Business Review", "summary": _plain(summary), "sections": sections, "question": question, "created": time.time()}
+    _REPORTS[rid] = rep
+    yield {"type": "report", **{k: rep[k] for k in ("id", "title", "summary", "sections")}, "pdf": f"/api/report/{rid}.pdf"}

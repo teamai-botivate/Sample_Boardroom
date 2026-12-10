@@ -261,7 +261,7 @@ async function ask(Q){
    const vl=f.querySelector('.vlab');[['g',g,' agree'],['y',y,' with conditions'],['n',r,' against']].forEach(([c,v,t])=>{const s=document.createElement('span');s.className=c==='n'&&r>0?'r':c;const b=document.createElement('b');b.textContent=v;s.append(b,t);vl.appendChild(s)});
    const ul=f.querySelector('.acts');(Array.isArray(e.actions)?e.actions:[]).slice(0,3).forEach((x,i)=>{const li=document.createElement('li');li.innerHTML='<span class="o"></span><span></span><em></em>';li.children[0].textContent=i+1;li.children[1].textContent=clean(x.text);li.children[2].textContent=clean(x.owner);ul.appendChild(li)});
    const goBtn=f.querySelector('.go');const why=document.createElement('button');why.type='button';why.className='why';why.textContent='See how the board decided';goBtn.before(why);
-   swap(f,'decide');
+   swap(f,'decide');const decNode=center.querySelector('.dec');
    why.onclick=()=>{const v=html('<div class="dec"><p class="k"><i></i>How the board decided</p><div class="wv"><h4>Why the Super Agent decided this</h4><p class="basis"></p><h4>What each executive said</h4><div class="ags"></div></div><button class="why back" type="button">Back to decision</button></div>');
     v.querySelector('.k i').innerHTML=ic.crown;
     v.querySelector('.basis').textContent=clean(e.basis)||'The Super Agent weighed all seven views and attached the conditions as action items.';
@@ -271,7 +271,7 @@ async function ask(Q){
      d.querySelector('.t span').textContent=a.n;const p=d.querySelector('.p');p.textContent=r.stance==='agree'?'Agree':r.stance==='against'?'Against':'Conditions';
      if(r.stance==='conditions')p.classList.add('cond');if(r.stance==='against')p.classList.add('against');
      d.querySelector('.sy').textContent=r.say;d.querySelector('.rs').textContent=r.reason;box.appendChild(d)});
-    v.querySelector('.back').onclick=()=>swap(f,'decide');swap(v,'why')};
+    v.querySelector('.back').onclick=()=>swap(decNode,'decide');swap(v,'why')};
    center.querySelector('.go').onclick=idle;$('live').classList.add('is-done');$('lt').textContent='Decision made';busy=false},
   error(e){showError(e.message||'Something went wrong. Please try again.')}};
  // queue events until the rocket lands

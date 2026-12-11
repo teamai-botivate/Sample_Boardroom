@@ -37,27 +37,35 @@ async def classify(question: str, complete: Complete) -> str:
 
 
 def _planner() -> str:
-    return ("You prepare reports for the AI Boardroom of " + db.COMPANY + ". You can read these SQLite tables:\n" + db.schema_text() +
-            '\n\nWrite 1 to 3 read-only SELECT queries that answer the user request completely (a list request means select every matching row with readable columns; '
-            'use clear column aliases like "Employee", "Department"; order sensibly; sums/averages only from the data). '
+    return (_period(datetime.now()) + " You prepare reports for the AI Boardroom of " + db.COMPANY + ". You can read these SQLite tables and views (money columns are in rupees unless the name says lakh; dates are YYYY-MM-DD; months are YYYY-MM):\n" + db.schema_text() +
+            '\n\nWrite 1 to 4 read-only SELECT queries that answer the user request completely (a list request means select every matching row with readable columns; '
+            'join to names instead of showing ids (for example hr_employee.name, o2d_customer.name, vendor.name); use clear column aliases like "Employee", "Department"; order sensibly; sums/averages only from the data). '
             'Reply with JSON only: {"title":"short report title","queries":[{"heading":"section heading","sql":"SELECT ..."}]}. '
             "Use plain SQL for SQLite. Never invent tables or columns. If the request cannot be answered from these tables, return an empty queries list.")
 
 
 async def build_report(question: str, complete: Complete) -> AsyncIterator[dict[str, Any]]:
     yield {"type": "working", "text": "Pulling data from the company records…"}
-    raw = await complete(os.getenv("CHAIR_MODEL", "claude-sonnet-5-5"), _planner(), question, 900)
-    plan = parse_json(raw)
     sections: list[dict[str, Any]] = []
-    for item in (plan.get("queries") or [])[:3]:
-        if not isinstance(item, dict):
-            continue
-        try:
-            cols, rows, total = db.run_select(_conn(), str(item.get("sql", "")), MAX_ROWS)
-        except Exception:  # noqa: BLE001 - a bad query from the model must not break the whole report
-            continue
-        sections.append({"heading": _plain(item.get("heading")) or "Data", "columns": cols,
-                         "rows": [["" if v is None else v for v in r] for r in rows], "truncated": total > MAX_ROWS, "total": total})
+    plan: dict[str, Any] = {}
+    errors: list[str] = []
+    for attempt in range(2):  # the second try shows the model the SQL errors of the first
+        hint = "" if not errors else "\n\nYour previous SQL failed, fix it:\n" + "\n".join(errors[:3])
+        raw = await complete(os.getenv("CHAIR_MODEL", "claude-sonnet-5-5"), _planner(), question + hint, 1100)
+        plan = parse_json(raw)
+        errors = []
+        for item in (plan.get("queries") or [])[:4]:
+            if not isinstance(item, dict):
+                continue
+            try:
+                cols, rows, total = db.run_select(_conn(), str(item.get("sql", "")), MAX_ROWS)
+            except Exception as e:  # noqa: BLE001 - a bad query from the model must not break the whole report
+                errors.append(f"{item.get('sql', '')} -> {e}")
+                continue
+            sections.append({"heading": _plain(item.get("heading")) or "Data", "columns": cols,
+                             "rows": [["" if v is None else v for v in r] for r in rows], "truncated": total > MAX_ROWS, "total": total})
+        if sections or not errors:
+            break
     if not sections:
         yield {"type": "error", "message": "I could not build that report from the company data. Try asking in a different way."}
         return
@@ -177,16 +185,16 @@ def make_pdf(rep: dict[str, Any]) -> bytes:
 
 
 def _period(today: datetime) -> str:
-    last = (today.replace(day=1) - timedelta(days=1)).strftime("%b")
-    return (f"Today is {today.strftime('%d %b %Y')}. Month columns hold labels like Jul, Aug, Nov, Dec (all 2026). "
-            f"'Last month' means {last}; 'this month' means {today.strftime('%b')}. If no period is named, show the last 3 months.")
+    last = (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    return (f"Today is {today.strftime('%d %b %Y')}. Months are text like '{last}'. 'Last month' means {last}; 'this month' means {today.strftime('%Y-%m')} (still running). "
+            "Compare against the month before when useful. If no period is named, show the last 3 full months.")
 
 
 async def _department(aid: str, question: str, complete: Complete, today: datetime) -> dict[str, Any]:
     from . import board
 
-    tables = list(dict.fromkeys(db.ACCESS[aid] + (["staff"] if aid == "hr" else [])))
-    schema = "\n".join(l for l in db.schema_text().split("\n") if l[2:].split("(")[0] in tables)
+    tables = db.QUERY_ACCESS[aid]
+    schema = db.schema_text(_conn(), tables)
     sys1 = (f"You are the {board.AGENTS[aid]} of {db.COMPANY}. Focus: {board.ROLE_FOCUS[aid]}. {_period(today)} "
             "Write 1 or 2 read-only SQLite SELECT queries for YOUR part of the report requested by the user, using only these tables:\n" + schema +
             '\nUse clear column aliases. Reply with JSON only: {"queries":[{"heading":"short heading","sql":"SELECT ..."}]}.')

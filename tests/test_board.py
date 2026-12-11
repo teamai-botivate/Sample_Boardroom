@@ -42,7 +42,7 @@ class BoardTests(unittest.TestCase):
         self.assertEqual(asyncio.run(go())[-1]["type"], "error")
 
     def test_access_isolated(self):
-        self.assertNotIn("salary", db.snapshot(db._CONN if hasattr(db, "_CONN") else db.connect(), db.ACCESS["purchase"]))
+        self.assertNotIn("salary", db.snapshot(db.connect(), db.ACCESS["purchase"]).lower())
 
 
 if __name__ == "__main__":
@@ -63,7 +63,7 @@ class ReportTests(unittest.TestCase):
             if "Classify" in system:
                 return "report"
             if "prepare reports" in system:
-                return '{"title":"Employee list","queries":[{"heading":"All staff","sql":"SELECT name AS Employee, department AS Department, salary_lakh_pa AS Salary FROM staff ORDER BY department, name"}]}'
+                return '{"title":"Employee list","queries":[{"heading":"All staff","sql":"SELECT name AS Employee, department AS Department, monthly_salary AS Salary FROM hr_employee ORDER BY department, name"}]}'
             return "There are 24 employees."
         return complete
 
@@ -76,14 +76,14 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(ev[0], {"type": "mode", "mode": "report"})
         rep = ev[-1]
         self.assertEqual(rep["type"], "report")
-        self.assertEqual(len(rep["sections"][0]["rows"]), 24)
+        self.assertEqual(len(rep["sections"][0]["rows"]), 64)
         pdf = report.make_pdf(report.get(rep["id"]))
         self.assertTrue(pdf.startswith(b"%PDF"))
         self.assertGreater(len(pdf), 3000)
 
     def test_sql_guard(self):
         c = db.connect()
-        for bad in ("DROP TABLE staff", "select 1; delete from staff", "update staff set name='x'"):
+        for bad in ("DROP TABLE hr_employee", "select 1; delete from hr_employee", "update hr_employee set name='x'"):
             with self.assertRaises(Exception):
                 db.run_select(c, bad)
 
@@ -97,10 +97,10 @@ class ReviewTests(unittest.TestCase):
                 return "review"
             if "read-only SQLite SELECT" in system:
                 if "AI Sales Head" in system:
-                    return '{"queries":[{"heading":"Sales by month","sql":"SELECT month, revenue_lakh FROM monthly_sales WHERE month = \'Nov\'"}]}'
+                    return '{"queries":[{"heading":"Sales by month","sql":"SELECT month, revenue_lakh FROM v_monthly_sales"}]}'
                 if "AI Purchase Head" in system:  # tries a table it must not see
-                    return '{"queries":[{"heading":"Staff","sql":"SELECT name, salary_lakh_pa FROM staff"}]}'
-                return '{"queries":[{"heading":"Cash","sql":"SELECT month, closing_lakh FROM cash"}]}'
+                    return '{"queries":[{"heading":"Staff","sql":"SELECT name, monthly_salary FROM hr_employee"}]}'
+                return '{"queries":[{"heading":"Cash","sql":"SELECT month, inflow_lakh FROM v_cash"}]}'
             return "Short note with 5 numbers."
 
         async def go():

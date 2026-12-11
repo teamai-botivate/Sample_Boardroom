@@ -156,13 +156,16 @@ body{margin:0;background:#fff;font-family:Inter,system-ui,-apple-system,"Segoe U
 .dbl button b{display:block;font-size:12.5px}.dbl button span{font-size:11px;color:var(--muted)}
 .dbl button.on{background:var(--tint);color:var(--blue-d)}.dbl button:hover{background:#F3F6FC}
 .dbr{flex:1;min-width:0;display:flex;flex-direction:column}
-.dbd{padding:10px 16px;font-size:12.5px;color:var(--muted);border-bottom:1px solid #eef1f6}
+.dbd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;font-size:12.5px;color:var(--muted);border-bottom:1px solid #eef1f6}
+.dbcsv{flex:none;border:1px solid #d9dee6;border-radius:999px;background:#fff;color:var(--blue-d);font:inherit;font-size:11.5px;font-weight:700;padding:4px 10px;cursor:pointer}.dbcsv:hover{border-color:var(--blue)}.dbcsv[hidden]{display:none}
+.dbg{margin:10px 8px 4px;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.dbg[hidden],.dbl button[hidden]{display:none}
+.dbs{display:block;width:100%;margin:0 0 4px;padding:7px 10px;border:1px solid #d9dee6;border-radius:10px;font:inherit;font-size:12.5px;outline:0}.dbs:focus{border-color:var(--blue)}
 .dbt{flex:1;overflow:auto}
 .dbt table{border-collapse:collapse;width:100%;font-size:12.5px}
 .dbt th{position:sticky;top:0;background:#EEF3FF;color:var(--blue-d);text-align:left;padding:8px 12px;font-size:11.5px;white-space:nowrap}
 .dbt td{padding:7px 12px;border-top:1px solid #eef1f6;white-space:nowrap;color:var(--ink2)}
 .dbt tr:nth-child(even) td{background:#F8FAFD}.dbt td.n{text-align:right}
-@media(max-width:640px){.dbb{flex-direction:column}.dbl{width:auto;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid #e6e9ef;padding:6px}.dbl button{width:auto;white-space:nowrap;flex:none}.dbl button span{display:none}}
+@media(max-width:640px){.dbg,.dbs{display:none}.dbb{flex-direction:column}.dbl{width:auto;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid #e6e9ef;padding:6px}.dbl button{width:auto;white-space:nowrap;flex:none}.dbl button span{display:none}}
 </style></head>
 <body>
 <section class="ar-board" id="ai-boardroom">
@@ -353,23 +356,41 @@ fetch('/api/status').then(r=>r.json()).then(j=>{ready=!!j.ready;if(!ready&&!busy
 idle();
 (function(){
  const m=document.getElementById('dbm'),L=document.getElementById('dbl'),D=document.getElementById('dbd'),T=document.getElementById('dbt');
- let loaded=false;
+ let loaded=false,cur=null;
  const num=v=>typeof v==='number';
+ const dtxt=document.createElement('span'),csv=document.createElement('button');
+ csv.type='button';csv.className='dbcsv';csv.textContent='Download CSV';csv.hidden=true;
+ D.textContent='';D.append(dtxt,csv);
+ const setD=t=>{dtxt.textContent=t};setD('Loading…');
+ csv.onclick=()=>{if(!cur)return;const q=v=>{const t=v==null?'':String(v);return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+  const lines=[cur.columns.map(q).join(',')].concat(cur.rows.map(r=>r.map(q).join(',')));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download=cur.name+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
  async function show(name,desc,btn){
   L.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));
-  D.textContent=(desc||'')+' …';T.replaceChildren();
-  try{const j=await (await fetch('/api/db/'+encodeURIComponent(name))).json();
-   D.textContent=(desc?desc+' · ':'')+j.rows.length+' rows';
+  setD((desc||'')+' …');csv.hidden=true;T.replaceChildren();
+  try{const j=await (await fetch('/api/db/'+encodeURIComponent(name))).json();cur=j;
+   const tot=j.total==null?j.rows.length:j.total;
+   setD((desc?desc+' · ':'')+(tot>j.rows.length?'showing first '+j.rows.length+' of '+tot+' rows':tot+' rows'));csv.hidden=false;
    const t=document.createElement('table'),h=document.createElement('tr');
    j.columns.forEach(c=>{const th=document.createElement('th');th.textContent=c;h.appendChild(th)});t.appendChild(h);
    j.rows.forEach(r=>{const tr=document.createElement('tr');r.forEach(v=>{const td=document.createElement('td');td.textContent=v==null?'':v;if(num(v))td.className='n';tr.appendChild(td)});t.appendChild(tr)});
-   T.appendChild(t)}catch(e){D.textContent='Could not load this table.'}}
+   T.appendChild(t)}catch(e){setD('Could not load this table.')}}
+ function filter(q){q=q.trim().toLowerCase();
+  L.querySelectorAll('.dbg').forEach(g=>{let any=false;let n=g.nextElementSibling;
+   while(n&&n.tagName==='BUTTON'){const ok=!q||n.dataset.n.includes(q);n.hidden=!ok;if(ok)any=true;n=n.nextElementSibling}
+   g.hidden=!any})}
  async function open(){
   m.classList.add('open');if(loaded)return;
   try{const j=await (await fetch('/api/db')).json();loaded=true;
    document.getElementById('dbco').textContent=j.company+' · sample data';
-   j.tables.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<b></b><span></span>';b.children[0].textContent=t.name;b.children[1].textContent=t.count+' rows';
-    b.onclick=()=>show(t.name,t.description,b);L.appendChild(b);if(i===0)show(t.name,t.description,b)})}catch(e){D.textContent='Could not load the database.'}}
+   const s=document.createElement('input');s.type='search';s.className='dbs';s.placeholder='Search tables';s.setAttribute('aria-label','Search tables');s.oninput=()=>filter(s.value);L.appendChild(s);
+   let first=true;
+   [['table','Tables'],['view','Views (summaries)']].forEach(([k,label])=>{
+    const items=j.tables.filter(t=>(t.kind||'table')===k);if(!items.length)return;
+    const g=document.createElement('div');g.className='dbg';g.textContent=label;L.appendChild(g);
+    items.forEach(t=>{const b=document.createElement('button');b.type='button';b.dataset.n=t.name.toLowerCase();b.innerHTML='<b></b><span></span>';b.children[0].textContent=t.name;b.children[1].textContent=t.count+' rows';
+     b.onclick=()=>show(t.name,t.description,b);L.appendChild(b);if(first){first=false;show(t.name,t.description,b)}})})}catch(e){setD('Could not load the database.')}}
  document.getElementById('dbbtn').onclick=open;
  document.getElementById('dbx').onclick=()=>m.classList.remove('open');
  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')});

@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import board, llm, report
+from . import board, db, llm, report
 
 app = FastAPI(title="AI Boardroom demo")
 STATIC = Path(__file__).resolve().parent.parent / "static"
@@ -51,6 +51,23 @@ async def ask(request: Request):
             yield f"data: {json.dumps(ev)}\n\n"
 
     return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.get("/api/db")
+async def db_overview():
+    """Read-only view of the demo company database (fictional sample data)."""
+    out = []
+    for name, (cols, rows) in db.SCHEMA.items():
+        out.append({"name": name, "description": db.DESCRIPTIONS.get(name, ""), "columns": [c.split()[0] for c in cols.split(", ")], "count": len(rows)})
+    return {"company": db.COMPANY, "tables": out}
+
+
+@app.get("/api/db/{table}")
+async def db_table(table: str):
+    if table not in db.SCHEMA:
+        return JSONResponse({"error": "unknown table"}, status_code=404)
+    cols, rows, _ = db.run_select(board._CONN, f"SELECT * FROM {table}", 500)
+    return {"name": table, "columns": cols, "rows": rows}
 
 
 @app.get("/api/report/{rid}.pdf")

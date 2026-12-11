@@ -142,6 +142,27 @@ body{margin:0;background:#fff;font-family:Inter,system-ui,-apple-system,"Segoe U
 .rp-btns .go{width:auto}.rp-btns .why{width:auto}
 .bd-center[data-p=why] .wv.rp{--wvh:340px}
 @media(max-width:600px){.rp-t{font-size:11.5px}.rp-btns{flex-direction:column}}
+.dbbtn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid #d9dee6;border-radius:999px;background:#fff;color:var(--ink2);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.dbbtn:hover{color:var(--blue);border-color:var(--blue)}.ar-board .dbbtn svg{width:14px;height:14px}
+.dbm{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.55)}
+.dbm.open{display:flex}
+.dbp{display:flex;flex-direction:column;width:min(1000px,100%);height:min(640px,100%);border-radius:18px;background:#fff;overflow:hidden;box-shadow:0 30px 80px -20px rgba(15,23,42,.6)}
+.dbh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #e6e9ef;background:#F7F8FA}
+.dbh b{font-size:15px;color:var(--ink)}.dbh small{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:2px}
+.dbx{width:30px;height:30px;border:1px solid #d9dee6;border-radius:50%;background:#fff;font-size:16px;line-height:1;cursor:pointer;color:var(--muted)}
+.dbb{display:flex;flex:1;min-height:0}
+.dbl{width:210px;flex:none;overflow:auto;border-right:1px solid #e6e9ef;padding:8px;background:#fff}
+.dbl button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:10px;font:inherit;cursor:pointer;color:var(--ink2)}
+.dbl button b{display:block;font-size:12.5px}.dbl button span{font-size:11px;color:var(--muted)}
+.dbl button.on{background:var(--tint);color:var(--blue-d)}.dbl button:hover{background:#F3F6FC}
+.dbr{flex:1;min-width:0;display:flex;flex-direction:column}
+.dbd{padding:10px 16px;font-size:12.5px;color:var(--muted);border-bottom:1px solid #eef1f6}
+.dbt{flex:1;overflow:auto}
+.dbt table{border-collapse:collapse;width:100%;font-size:12.5px}
+.dbt th{position:sticky;top:0;background:#EEF3FF;color:var(--blue-d);text-align:left;padding:8px 12px;font-size:11.5px;white-space:nowrap}
+.dbt td{padding:7px 12px;border-top:1px solid #eef1f6;white-space:nowrap;color:var(--ink2)}
+.dbt tr:nth-child(even) td{background:#F8FAFD}.dbt td.n{text-align:right}
+@media(max-width:640px){.dbb{flex-direction:column}.dbl{width:auto;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid #e6e9ef;padding:6px}.dbl button{width:auto;white-space:nowrap;flex:none}.dbl button span{display:none}}
 </style></head>
 <body>
 <section class="ar-board" id="ai-boardroom">
@@ -153,6 +174,7 @@ body{margin:0;background:#fff;font-family:Inter,system-ui,-apple-system,"Segoe U
   <div class="bd-frame" id="frame"><div class="bd-stage">
     <div class="bd-top">
       <p class="bd-title"><i class="bd-sq"></i><b>AI Boardroom</b><span class="bd-dim">Live meeting</span><span class="bd-live" id="live"><em></em><span id="lt">In session</span></span></p>
+      <button class="dbbtn" id="dbbtn" type="button"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Database</button>
     </div>
     <div class="bd-room" id="room">
       <svg class="bd-svg" viewBox="0 0 1016 560" preserveAspectRatio="none" aria-hidden="true">
@@ -173,6 +195,10 @@ body{margin:0;background:#fff;font-family:Inter,system-ui,-apple-system,"Segoe U
   </div></div>
   <p class="bd-foot"><span><b>8</b> AI executives</span><i></i><span><b>1</b> question</span><i></i><span><b>1</b> clear decision</span></p>
 </section>
+<div class="dbm" id="dbm" role="dialog" aria-modal="true" aria-label="Database"><div class="dbp">
+ <div class="dbh"><div><b>Company database</b><small id="dbco"></small></div><button class="dbx" id="dbx" type="button" aria-label="Close">&times;</button></div>
+ <div class="dbb"><div class="dbl" id="dbl"></div><div class="dbr"><div class="dbd" id="dbd">Loading…</div><div class="dbt" id="dbt"></div></div></div>
+</div></div>
 <script>
 const ic={
  crown:'<svg viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>',
@@ -325,5 +351,29 @@ async function ask(Q){
 }
 fetch('/api/status').then(r=>r.json()).then(j=>{ready=!!j.ready;if(!ready&&!busy&&!document.querySelector('.warn')){const c=center.querySelector('.hint');if(c){const w=document.createElement('p');w.className='warn';w.textContent='Demo is not configured (missing API key)';c.after(w)}}}).catch(()=>{});
 idle();
+(function(){
+ const m=document.getElementById('dbm'),L=document.getElementById('dbl'),D=document.getElementById('dbd'),T=document.getElementById('dbt');
+ let loaded=false;
+ const num=v=>typeof v==='number';
+ async function show(name,desc,btn){
+  L.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));
+  D.textContent=(desc||'')+' …';T.replaceChildren();
+  try{const j=await (await fetch('/api/db/'+encodeURIComponent(name))).json();
+   D.textContent=(desc?desc+' · ':'')+j.rows.length+' rows';
+   const t=document.createElement('table'),h=document.createElement('tr');
+   j.columns.forEach(c=>{const th=document.createElement('th');th.textContent=c;h.appendChild(th)});t.appendChild(h);
+   j.rows.forEach(r=>{const tr=document.createElement('tr');r.forEach(v=>{const td=document.createElement('td');td.textContent=v==null?'':v;if(num(v))td.className='n';tr.appendChild(td)});t.appendChild(tr)});
+   T.appendChild(t)}catch(e){D.textContent='Could not load this table.'}}
+ async function open(){
+  m.classList.add('open');if(loaded)return;
+  try{const j=await (await fetch('/api/db')).json();loaded=true;
+   document.getElementById('dbco').textContent=j.company+' · sample data';
+   j.tables.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML='<b></b><span></span>';b.children[0].textContent=t.name;b.children[1].textContent=t.count+' rows';
+    b.onclick=()=>show(t.name,t.description,b);L.appendChild(b);if(i===0)show(t.name,t.description,b)})}catch(e){D.textContent='Could not load the database.'}}
+ document.getElementById('dbbtn').onclick=open;
+ document.getElementById('dbx').onclick=()=>m.classList.remove('open');
+ m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')});
+ addEventListener('keydown',e=>{if(e.key==='Escape')m.classList.remove('open')});
+})();
 </script>
 </body></html>
